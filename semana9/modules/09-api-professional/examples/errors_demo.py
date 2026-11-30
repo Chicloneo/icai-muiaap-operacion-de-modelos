@@ -66,7 +66,6 @@ async def handle_model_unavailable(
         status_code=503, content=error_body("model_unavailable", "Model not ready")
     )
 
-
 @app.exception_handler(RequestValidationError)
 async def handle_validation(
     request: Request, exc: RequestValidationError
@@ -82,7 +81,6 @@ async def handle_validation(
         status_code=422,
         content=error_body("validation_error", "Invalid input", fields),
     )
-
 
 @app.exception_handler(StarletteHTTPException)
 async def handle_http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
