@@ -9,7 +9,8 @@ from reservas.schemas import PrediccionSalida, ReservaEntrada
 # TODO 3a: protege TODAS las rutas de este router con verificar_api_key.
 #   Investiga el parametro `dependencies=[Depends(...)]` de APIRouter.
 #   /health esta en otro router y debe seguir siendo publico.
-router = APIRouter(tags=["prediccion"])
+router = APIRouter(tags=["prediccion"], 
+                   dependencies=Depends(verificar_api_key))
 
 
 # TODO 3b: documenta el 401 en `responses` ("API key incorrecta o ausente") y
