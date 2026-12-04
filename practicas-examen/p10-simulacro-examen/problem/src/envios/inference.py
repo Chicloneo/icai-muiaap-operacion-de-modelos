@@ -1,6 +1,7 @@
 """Inferencia: de un EnvioEntrada validado a un PrediccionSalida validado (B4)."""
+
 from envios.data.features import preparar_fila
-from envios.model.cargador import ModeloCargado, cargar_modelo
+from envios.model.cargador import ModeloCargado
 from envios.schemas import EnvioEntrada, PrediccionSalida
 
 UMBRAL_RIESGO = 0.35
@@ -18,12 +19,17 @@ def clasificar_nivel(probabilidad: float) -> str:
         return "retraso_probable"
 
 
-def predecir(entrada: EnvioEntrada, modelo: ModeloCargado | None = None) -> PrediccionSalida:
+def predecir(
+    entrada: EnvioEntrada, modelo: ModeloCargado | None = None
+) -> PrediccionSalida:
     """Probabilidad de retraso y nivel. Si no se pasa `modelo`, se carga el de disco."""
     # TODO B4b: usa preparar_fila(...) con los datos de la entrada y la
     #   probabilidad de la clase 1 (retraso). Redondea a 4 decimales.
 
     if not modelo:
+        # Mejor así, para solo importarlo si es necesario
+        from envios.model.cargador import cargar_modelo
+
         modelo = cargar_modelo()
 
     version = modelo.version
@@ -36,5 +42,5 @@ def predecir(entrada: EnvioEntrada, modelo: ModeloCargado | None = None) -> Pred
     return PrediccionSalida(
         probabilidad_retraso=prob_redondeada,
         nivel=clasificar_nivel(prob_retraso),
-        version_modelo=version
+        version_modelo=version,
     )
