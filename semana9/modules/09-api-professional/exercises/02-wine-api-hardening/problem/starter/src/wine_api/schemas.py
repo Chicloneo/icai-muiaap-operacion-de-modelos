@@ -39,60 +39,28 @@ class WineFeatures(BaseModel):
     # "Alcohol (% vol.)."). Swagger la muestra junto al rango; el test
     # `test_feature_fields_are_described` comprueba los once campos.
     fixed_acidity: float = Field(
-        ge=0, 
-        le=20, 
-        description="Acidez fija (ácido tartárico, g/L)."
+        ge=0, le=20, description="Acidez fija (ácido tartárico, g/L)."
     )
     volatile_acidity: float = Field(
-        ge=0, 
-        le=2, 
-        description="Acidez volátil (ácido acético, g/L)."
+        ge=0, le=2, description="Acidez volátil (ácido acético, g/L)."
     )
-    citric_acid: float = Field(
-        ge=0, 
-        le=2, 
-        description="Ácido cítrico (g/L)."
-    )
-    residual_sugar: float = Field(
-        ge=0, 
-        le=20, 
-        description="Azúcar residual (g/L)."
-        )
+    citric_acid: float = Field(ge=0, le=2, description="Ácido cítrico (g/L).")
+    residual_sugar: float = Field(ge=0, le=20, description="Azúcar residual (g/L).")
     chlorides: float = Field(
-        ge=0, 
-        le=1, 
-        description="Cloruros (cloruro de sodio, g/L)."
+        ge=0, le=1, description="Cloruros (cloruro de sodio, g/L)."
     )
     free_sulfur_dioxide: float = Field(
-        ge=0, 
-        le=100, 
-        description="Dióxido de azufre libre (mg/L)."
+        ge=0, le=100, description="Dióxido de azufre libre (mg/L)."
     )
     total_sulfur_dioxide: float = Field(
-        ge=0, 
-        le=300, 
-        description="Dióxido de azufre total (mg/L)."
+        ge=0, le=300, description="Dióxido de azufre total (mg/L)."
     )
-    density: float = Field(
-        ge=0.98, 
-        le=1.01, 
-        description="Densidad (g/cm³)."
-    )
-    ph: float = Field(
-        ge=2.5, 
-        le=4.5, 
-        description="pH (sin unidades)."
-    )
+    density: float = Field(ge=0.98, le=1.01, description="Densidad (g/cm³).")
+    ph: float = Field(ge=2.5, le=4.5, description="pH (sin unidades).")
     sulphates: float = Field(
-        ge=0, 
-        le=3, 
-        description="Sulfatos (sulfato potásico, g/L)."
+        ge=0, le=3, description="Sulfatos (sulfato potásico, g/L)."
     )
-    alcohol: float = Field(
-        ge=5, 
-        le=20, 
-        description="Alcohol (% vol.)."
-    )
+    alcohol: float = Field(ge=5, le=20, description="Alcohol (% vol.).")
 
 
 class PredictionRequest(BaseModel):
@@ -134,9 +102,8 @@ class Prediction(BaseModel):
 
     @field_serializer("confidence")
     def _two_decimals(self, value: float) -> float:
-        #método privado porque empieza por _
+        # método privado porque empieza por _
         return round(value, 2)
-
 
 
 class PredictionResponse(BaseModel):
@@ -158,11 +125,10 @@ class PredictionResponse(BaseModel):
         iso = value.astimezone(UTC).isoformat()
         return iso.replace("+00:00", "Z")
 
-    #Añadir un campo es un cambio compatible: ¿qué parte de la versión de la API debes subir?
-    #Si el campo es obligatorio, un major (no es retrocompatible).  
-    #Si es opcional, sería retrocompatible. Depende del cambio, sería un minor o un patch.
-    #No retrocompatible: el que consume mi api debe cambiar su implementación
-
+    # Añadir un campo es un cambio compatible: ¿qué parte de la versión de la API debes subir?
+    # Si el campo es obligatorio, un major (no es retrocompatible).
+    # Si es opcional, sería retrocompatible. Depende del cambio, sería un minor o un patch.
+    # No retrocompatible: el que consume mi api debe cambiar su implementación
 
 
 class HealthResponse(BaseModel):

@@ -15,7 +15,14 @@ from wine_api.routers import health, predictions
 # `version` (¿mayor, menor o parche tras S9.1c?), `summary`, una `description`
 # en Markdown que explique `request_id` y el sobre de error, y `openapi_tags`
 # con una descripción por tag. Comprobación: tests/test_s9_3_openapi.py
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
+
+DESCRIPCION = """Descripción del request_id"""
+
+TAGS = [
+    {"name": "health", "description": "ver el estado de la API"},
+    {"name": "predictions", "description": "predecir la calidad del vino"},
+]
 
 
 def create_app(predictor: Predictor | None = None) -> FastAPI:
@@ -28,7 +35,14 @@ def create_app(predictor: Predictor | None = None) -> FastAPI:
         )
         yield
 
-    app = FastAPI(title="Wine Quality API", version=API_VERSION, lifespan=lifespan)
+    app = FastAPI(
+        title="Wine Quality API",
+        version=API_VERSION,
+        lifespan=lifespan,
+        summary="API para predecir la calidad de vino",
+        description=DESCRIPCION,
+        openapi_tags=TAGS,
+    )
     app.middleware("http")(request_id_middleware)
     install_error_handlers(app)
     app.include_router(health.router)

@@ -92,7 +92,7 @@ def test_openapi_matches_versioned_contract() -> None:
     # `uv run python -m wine_api.export_openapi` y versiónalo en Git. Después
     # compara el JSON de `render_openapi()` con el archivo: si alguien cambia el
     # contrato sin querer, este test lo detecta en la revisión.
-    
+
     """Detecta cambios de OpenAPI que no se hayan reflejado en el contrato.
 
     El archivo `contracts/openapi.json` se genera desde el directorio del

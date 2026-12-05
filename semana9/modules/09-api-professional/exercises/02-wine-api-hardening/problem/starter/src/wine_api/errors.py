@@ -73,23 +73,38 @@ async def handle_validation_error(
     #   (usa `field_path`). Nunca copies `input`: puede contener datos del
     #   usuario. Comprobación: tests/test_s9_2_errors.py
     fields = [
-        {"field": ".".join(str(p) for p in error["loc"] if p != "body"), # en qué campos ha fallado
-         "message": error["msg"]} 
-         for error in exc.errors() #para cada error
-         ]
-    return JSONResponse(
-        status_code=422,
-        content=fields
-        )
+        {
+            "field": ".".join(
+                str(p) for p in error["loc"] if p != "body"
+            ),  # en qué campos ha fallado
+            "message": error["msg"],
+        }
+        for error in exc.errors()  # para cada error
+    ]
 
+    for error in exc.errors():
+        if error["type"] == "json_invalid":
+            return error_response(
+                request=request,
+                status_code=400,
+                code=ErrorCode.INVALID_JSON,
+                message="json inválido",
+            )
+
+    return error_response(
+        request=request,
+        status_code=422,
+        code=ErrorCode.VALIDATION_ERROR,
+        message="Error en la validación",
+        fields=fields,
+    )
 
 
 async def handle_api_error(request: Request, exc: WineApiError) -> JSONResponse:
     # TODO S9.2b: traduce cualquier WineApiError usando los atributos de clase
     # `status_code`, `code` y `message`. Una línea con `error_response`.
-    return JSONResponse(
-        content=exc.message,
-        status_code=exc.status_code
+    return error_response(
+        request=request, status_code=exc.status_code, code=exc.code, message=exc.message
     )
 
 
@@ -99,13 +114,12 @@ async def handle_http_exception(
     # TODO S9.2c: 404 y 405 los genera Starlette, no tus rutas. Busca el código
     # en HTTP_ERROR_CODES (ErrorCode.HTTP_ERROR si no está) y responde con el
     # mismo sobre. ¿Por qué se registra la clase de Starlette y no la de FastAPI?
-    code = HTTP_ERROR_CODES.get(exc.status_code)
-    if not code:
-        code = ErrorCode.HTTP_ERROR
+    codigo, mensaje = HTTP_ERROR_CODES.get(exc.status_code)
+    if not codigo:
+        codigo = ErrorCode.HTTP_ERROR
 
-    return JSONResponse(
-        content=exc.detail,
-        status_code=code
+    return error_response(
+        request=request, status_code=exc.status_code, code=codigo, message=mensaje
     )
 
 
@@ -114,9 +128,11 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
     # (incluye el request_id) y devuelve 500 `internal_error` con un mensaje
     # genérico. El texto de `exc` nunca sale en la respuesta.
     logger.exception(msg="Error en la API")
-    return JSONResponse(
-        content="internal error",
-        status_code=500
+    return error_response(
+        request=request,
+        status_code=500,
+        code=ErrorCode.INTERNAL_ERROR,
+        message="internal_error",
     )
 
 
@@ -124,9 +140,8 @@ def install_error_handlers(app: FastAPI) -> None:
     # TODO S9.2e: registra los cuatro manejadores con `app.add_exception_handler`
     # cuando estén implementados. Hasta entonces la API usa los errores por
     # defecto de FastAPI ({"detail": ...}), que es justo lo que queremos cambiar.
-    app.add_exception_handler(400,handle_validation_error)
-    app.add_exception_handler(422,handle_validation_error)
-    app.add_exception_handler(404,handle_http_exception)
-    app.add_exception_handler(405,handle_http_exception)
-    app.add_exception_handler(500,handle_unexpected_error)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(WineApiError, handle_api_error)
+    app.add_exception_handler(StarletteHTTPException, handle_http_exception)
+    app.add_exception_handler(Exception, handle_unexpected_error)
     return None

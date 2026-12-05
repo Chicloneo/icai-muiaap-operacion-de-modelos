@@ -305,13 +305,16 @@
     }
   },
   "info": {
+    "description": "Descripción del request_id",
+    "summary": "API para predecir la calidad de vino",
     "title": "Wine Quality API",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
     "/health": {
       "get": {
+        "description": "Comprueba si la API y el modelo están disponibles.\n\nSi el modelo no está listo para inferir, el endpoint devuelve un error 503.",
         "operationId": "read_health_health_get",
         "responses": {
           "200": {
@@ -323,6 +326,16 @@
               }
             },
             "description": "API has good health"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "El modelo no está disponible."
           }
         },
         "summary": "Check the API health status",
@@ -337,7 +350,7 @@
         "chlorides": 0.076,
         "citric_acid": 0.0,
         "density": 0.9978,
-        "description": "La confianza se devuelve con dos decimales",
+        "description": "Predice la calidad a partir de las variables del vino.\n\nEl cuerpo requiere las once variables numéricas de `features`, dentro de\nlos rangos descritos por el esquema. La respuesta incluye la predicción,\nla confianza redondeada a dos decimales, las versiones del modelo y\n`request_id` y `served_at`.",
         "fixed_acidity": 7.4,
         "free_sulfur_dioxide": 11.0,
         "operationId": "create_prediction_v1_predictions_post",
@@ -463,5 +476,15 @@
         "volatile_acidity": 0.7
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "description": "ver el estado de la API",
+      "name": "health"
+    },
+    {
+      "description": "predecir la calidad del vino",
+      "name": "predictions"
+    }
+  ]
 }
