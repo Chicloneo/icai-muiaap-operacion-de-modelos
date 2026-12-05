@@ -1,9 +1,30 @@
 from dataclasses import asdict
 
-from fastapi import APIRouter
-
+from fastapi import APIRouter, Body
+from datetime import UTC, datetime
 from wine_api.dependencies import PredictorDep, RequestIdDep
-from wine_api.schemas import PredictionRequest, PredictionResponse, ErrorResponse
+from wine_api.schemas import PredictionRequest, PredictionResponse, ErrorResponse, VALID_FEATURES_EXAMPLE, Prediction
+from typing import Annotated
+
+OPENAPI_EXAMPLES = {
+    "valid": {
+        "summary": "Vino válido",
+        "description": "Devuelve 200 con la predicción.",
+        "value": {"features": VALID_FEATURES_EXAMPLE},
+    },
+    "wrong_type": {
+        "summary": "Tipo incorrecto",
+        "description": "alcohol debe ser numérico; devuelve 422.",
+        "value": {
+            "features": {**VALID_FEATURES_EXAMPLE, "alcohol": "mucho"}
+        },
+    },
+    "out_of_range": {
+        "summary": "Fuera de rango",
+        "description": "El pH supera el máximo permitido; devuelve 422.",
+        "value": {"features": {**VALID_FEATURES_EXAMPLE, "ph": 7.0}},
+    },
+}
 
 # TODO S9.3a: mueve aquí `prefix="/v1/predictions"` y `tags=["predictions"]`.
 # TODO S9.3c: declara a nivel de router `responses=` para 400, 422 y 503 con
@@ -16,9 +37,9 @@ router = APIRouter(prefix="/v1/predictions", tags=["predictions"],
 
 
 @router.post("", summary="Crea una predicción", response_description="Devuelve una predicción",
-             )
+             openapi_extra=VALID_FEATURES_EXAMPLE)
 def create_prediction(
-    payload: PredictionRequest,
+    payload: Annotated[PredictionRequest, Body(openapi_examples=OPENAPI_EXAMPLES)],
     predictor: PredictorDep,
     request_id: RequestIdDep,
 ) -> PredictionResponse:
@@ -33,5 +54,7 @@ def create_prediction(
     # Declara `-> PredictionResponse` y construye el modelo; para pasar de la
     # dataclass ModelOutput a Prediction investiga `from_attributes=True`.
     return PredictionResponse(
-        **{"prediction": asdict(output), "request_id": request_id}
+        prediction=Prediction.model_validate(output, from_attributes=True),
+        request_id=request_id,
+        served_at=datetime.now(tz=UTC)
     )
