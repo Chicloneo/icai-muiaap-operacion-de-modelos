@@ -126,12 +126,21 @@ Cuando los 8 tests estén en verde, la práctica está terminada.
 
 1. ¿Qué diferencia hay entre `dependencies` y el grupo `dev`? ¿Qué instala
    `uv sync --no-dev`?
+
+   `dev` es solamente para desarrollar el código. Un usuario final no necesita pytest, por ejemplo. Así que `--no-dev` instala las librerías que no sean de desarrollo.
+
 2. ¿Por qué `uv.lock` **sí** se sube al repositorio y `.venv/` **no**?
-3. Un compañero clona tu repositorio. ¿Qué dos comandos necesita para tener el
-   modelo entrenado?
+   `uv.lock` es necesario para que uv pueda unstalar y sincronizar todas las librerías. Este archivo contiene toda la información para descargarlas. El virtual environment no se sube porque pesa demasiado, y es distinto para cada usuario.
+
+3. Un compañero clona tu repositorio. ¿Qué dos comandos necesita para tener el modelo entrenado?
+   `uv sync --locked` + `uv run entrenar`
+
 4. ¿Qué pasaría con `RUTA_DATOS = "reservas_hotel.csv"` si ejecutas los tests
    desde otra carpeta?
+   Hemos hecho que las rutas sean relativas, así que no habría problemas.
 5. ¿Para qué sirve `.python-version`? ¿Y `requires-python`?
+   `.python-version` te dice qué versión de python estamos usando. Es un archivo en sí.
+   `requires-python` te da opciones. Por ejemplo >= 3.13. No es un archivo, sino que está declarado en `pyproject.toml`
 
 ## Entrega
 
