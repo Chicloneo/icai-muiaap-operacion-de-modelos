@@ -62,10 +62,31 @@ class FixedWindowRateLimiter:
         # reloj. Mira `usage()` para ver cómo se lee `_windows`.
         # Comprobación: los tres primeros tests de tests/test_s10_4_rate_limit.py
         with self._lock:
+            hora_actual = self.clock()
             if not self._windows.get(f"{key}", None):
-                self.clock()
-            elif self._windows.get(f"{key}") > self.window_seconds:
-                self.clock()
+                self._windows[f"{key}"] = (hora_actual, 0)
+            # El tiempo que ha pasado es la hora actual (hora) menos
+            # el inicio (elf._windows.get(f"{key}")[0])
+            elif hora_actual - self._windows.get(f"{key}")[0] >= self.window_seconds:
+                self._windows[f"{key}"] = (hora_actual, 0)
+
+            inicio, peticiones = self._windows[f"{key}"]
+            # ¿Cuánto tiempo queda hasta volver a intentarlo?
+            # La ventana total menos el tiempo desde el inicio hasta ahora
+            # con math.ceil redondeamos hacia arriba
+            # primero haía puesto int(tiempo_espera)+1,
+            # pero eso suma un entero también cuando el número ya es entero
+            tiempo_espera = self.window_seconds - (hora_actual - inicio)
+            if peticiones >= limit:
+                return RateLimitDecision(
+                    allowed=False, remaining=0, retry_after=math.ceil(tiempo_espera)
+                )
+            else:
+                self._windows[f"{key}"] = (inicio, peticiones + 1)
+                # Estamos procesando la petición actual, así que restamos 1
+                return RateLimitDecision(
+                    allowed=True, remaining=limit - peticiones - 1, retry_after=0
+                )
 
     def usage(self, key: str) -> int:
         """Peticiones contadas para `key` en la ventana actual."""
@@ -86,7 +107,9 @@ def get_rate_limiter(request: Request) -> FixedWindowRateLimiter:
 RateLimiterDep = Annotated[FixedWindowRateLimiter, Depends(get_rate_limiter)]
 
 
-def enforce_rate_limit(client: ClientDep, limiter: RateLimiterDep) -> None:
+def enforce_rate_limit(
+    client: ClientDep, limiter: RateLimiterDep, response: Response
+) -> None:
     """Cuenta la petición del cliente autenticado o lanza un `429`."""
 
     # TODO S10.4c: cuenta la petición con `limiter.hit(...)` usando el nombre
@@ -98,7 +121,14 @@ def enforce_rate_limit(client: ClientDep, limiter: RateLimiterDep) -> None:
     #   `response: Response`.
     # ¿Por qué esta dependencia va DESPUÉS de autenticar y autorizar?
     # Comprobación: uv run pytest -q tests/test_s10_4_rate_limit.py
-    try:
-        limiter.hit(key=client.name, limit=client.rate_limit_per_minute)
-    except Exception as e:
-        raise RateLimitExceededError(secs=client.rate_limit_per_minute) from e
+
+    decision = limiter.hit(key=client.name, limit=client.rate_limit_per_minute)
+    # decision es de tipo RateLimitDecision. Podemos acceder a sus atributos.
+    if not decision.allowed:
+        raise RateLimitExceededError(secs=decision.retry_after)
+    else:
+        response.headers["X-RateLimit-Limit"] = f"{client.rate_limit_per_minute}"
+        response.headers["X-RateLimit-Remaining"] = f"{decision.remaining}"
+        # No poner return, poner solo "return" o "return None" es lo mismo
+        # Todos devuelven None
+        return None
