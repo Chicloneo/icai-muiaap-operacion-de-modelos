@@ -16,7 +16,10 @@ from wine_api.security import require_scope
 # Comprobación: uv run pytest -q tests/test_s10_3_authorization.py
 # TODO S10.6a: documenta también aquí los 401 y 403 con `ErrorResponse`.
 router = APIRouter(
-    prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_scope("admin"))]
+    prefix="/v1/admin",
+    tags=["admin"],
+    # require scope devuelve una función en función del scope, en este caso "admin"
+    dependencies=[Depends(require_scope("admin"))],
 )
 
 

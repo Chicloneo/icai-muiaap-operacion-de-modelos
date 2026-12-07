@@ -9,10 +9,10 @@ from typing import Literal
 
 from pydantic import (  # noqa: F401 - pistas para S10.1
     BaseModel,
+    ConfigDict,
     Field,
     SecretStr,
     field_validator,
-    ConfigDict
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -36,7 +36,10 @@ class ClientConfig(BaseModel):
     key: SecretStr = Field(description="Secret key")
     """This is the secret key"""
     scopes: list[Scope] = Field(description="Must be 'predict' or 'admin'")
-    rate_limit_per_minute: int = Field(default=60, gt=0, description="Maximum number of api requests per minute")
+    rate_limit_per_minute: int = Field(
+        default=60, gt=0, description="Maximum number of api requests per minute"
+    )
+
 
 class Settings(BaseSettings):
     """Configuración validada al arrancar: si algo es inválido, no arranca."""
@@ -60,14 +63,23 @@ class Settings(BaseSettings):
     # aparecer en la primera petición?
     # Comprobación: uv run pytest -q tests/test_s10_1_settings.py
 
-    clients: dict[str, ClientConfig] = Field(default={}, description="Client names and configuration")
-    cors_origins: list[str] = Field(default=["http://localhost:8501"], description="Lista de orígenes (dominio + puerto) permitidos para CORS. Streamlit frontend by default")
-    docs_enabled: bool = Field(default=True, description="Wether the documentation is avaliable")
+    clients: dict[str, ClientConfig] = Field(
+        default={}, description="Client names and configuration"
+    )
+    cors_origins: list[str] = Field(
+        default=["http://localhost:8501"],
+        description="Lista de orígenes (dominio + puerto) permitidos para CORS. "
+        + "Streamlit frontend by default",
+    )
+    docs_enabled: bool = Field(
+        default=True, description="Wether the documentation is avaliable"
+    )
 
     @field_validator("cors_origins")
     @classmethod
     def rechazar_asterisco(cls, value):
-        if "*" in value: #value es una lista
-            raise ValueError("Los orígenes deben listarse"
-                             + " Ejemplo: \n ['origen1', 'origen2']")
+        if "*" in value:  # value es una lista
+            raise ValueError(
+                "Los orígenes deben listarse" + " Ejemplo: \n ['origen1', 'origen2']"
+            )
         return value
