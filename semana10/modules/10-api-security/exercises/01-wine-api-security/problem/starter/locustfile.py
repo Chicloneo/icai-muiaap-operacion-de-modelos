@@ -42,6 +42,11 @@ class WineApiUser(HttpUser):
     # («HttpSession»). Comprobación: sin este paso, todas las predicciones
     # fallan con 401.
 
+    def on_start(self) -> None:
+        if not os.getenv("LOCUST_API_KEY"):
+            raise ValueError("Falta 'LOCUST_API_KEY'")
+        self.client.headers["X-API-Key"] = os.getenv("LOCUST_API_KEY")
+
     @task(8)
     def predict(self) -> None:
         self.client.post("/v1/predictions", json={"features": VALID_FEATURES})
@@ -54,3 +59,20 @@ class WineApiUser(HttpUser):
     @task(1)
     def health(self) -> None:
         self.client.get("/health")
+
+    @task(1)
+    def enviar_invalid(self):
+        with self.client.post(
+            "/v1/predictions",
+            json={"features": INVALID_FEATURES},
+            catch_response=True,
+            name="peticion_invalida",
+        ) as response:
+            if response.status_code == 422:
+                response.success()
+            else:
+                response.failure(
+                    "Enviamos features inválidos y no recibimos un 422. "
+                    f"Recibimos un {response.status_code} "
+                    "No es lo que queríamos. Fallo"
+                )

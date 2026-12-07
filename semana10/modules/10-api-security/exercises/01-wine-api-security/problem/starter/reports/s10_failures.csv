@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/v1/predictions,HTTPError('429 Client Error: Too Many Requests for url: /v1/predictions'),697,2026-12-07T18:17:07Z,2026-12-07T18:18:01Z
+POST,peticion_invalida,CatchResponseError('Enviamos features inválidos y no recibimos un 422. Recibimos un 429 No es lo que queríamos. Fallo'),91,2026-12-07T18:17:07Z,2026-12-07T18:18:00Z
