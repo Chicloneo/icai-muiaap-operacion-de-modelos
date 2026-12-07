@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
 from wine_api.schemas import (
@@ -11,6 +11,7 @@ from wine_api.schemas import (
     PredictionRequest,
     PredictionResponse,
 )
+from wine_api.security import authenticate_client
 
 PREDICTION_EXAMPLES = {
     "valid": {
@@ -50,6 +51,7 @@ router = APIRouter(
         },
         503: {"model": ErrorResponse, "description": "El modelo no está cargado."},
     },
+    dependencies=[Depends(authenticate_client)],
 )
 
 
