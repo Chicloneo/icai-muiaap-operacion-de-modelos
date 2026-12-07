@@ -18,7 +18,7 @@ from fastapi import Security
 from fastapi.security import APIKeyHeader  # noqa: F401 - pista para S10.2d
 
 from wine_api.dependencies import RequestIdDep, SettingsDep
-from wine_api.errors import AuthenticationError
+from wine_api.errors import AuthenticationError, PermissionDeniedError
 from wine_api.settings import Scope
 
 logger = logging.getLogger("wine_api.security")
@@ -95,4 +95,9 @@ def require_scope(scope: Scope) -> Callable[..., AuthenticatedClient]:
     # dependencia que luego se usa en `dependencies=[Depends(...)]`.
     # ¿Por qué falta de scope es 403 y no 401?
     # Comprobación: uv run pytest -q tests/test_s10_3_authorization.py
-    raise NotImplementedError("TODO S10.3b")
+    def funcion_interna(client: ClientDep):
+        if scope not in client.scopes:
+            raise PermissionDeniedError
+        return client
+
+    return funcion_interna

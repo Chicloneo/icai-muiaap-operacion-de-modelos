@@ -11,7 +11,7 @@ from wine_api.schemas import (
     PredictionRequest,
     PredictionResponse,
 )
-from wine_api.security import authenticate_client
+from wine_api.security import require_scope
 
 PREDICTION_EXAMPLES = {
     "valid": {
@@ -51,7 +51,7 @@ router = APIRouter(
         },
         503: {"model": ErrorResponse, "description": "El modelo no está cargado."},
     },
-    dependencies=[Depends(authenticate_client)],
+    dependencies=[Depends(require_scope("predict"))],
 )
 
 

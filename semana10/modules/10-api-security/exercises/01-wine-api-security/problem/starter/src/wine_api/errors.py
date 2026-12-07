@@ -63,6 +63,12 @@ class AuthenticationError(WineApiError):
 
 
 # TODO S10.3a: crea `PermissionDeniedError` (403, `ErrorCode.FORBIDDEN`).
+class PermissionDeniedError(WineApiError):
+    status_code = 403
+    code = ErrorCode.FORBIDDEN
+    message = "Permiso denegado"
+
+
 #
 # TODO S10.4a: crea `RateLimitExceededError` (429, `ErrorCode.RATE_LIMITED`).
 # Recibe los segundos de espera y produce `Retry-After` (entero, en segundos)
