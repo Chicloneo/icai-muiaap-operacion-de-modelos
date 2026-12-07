@@ -51,6 +51,21 @@ router = APIRouter(
             "description": "JSON válido que incumple campos, tipos o rangos.",
         },
         503: {"model": ErrorResponse, "description": "El modelo no está cargado."},
+        401: {
+            "model": ErrorResponse,
+            "description": "Error de autenticación (al identificarse).",
+        },
+        403: {"model": ErrorResponse, "description": "Permiso denegado"},
+        429: {
+            "model": ErrorResponse,
+            "description": "Límite de peticiones excedido.",
+            "headers": {
+                "Retry-After": {
+                    "description": "Segundos de espera hasta volver a intentar",
+                    "schema": {"type": "integer"},
+                }
+            },
+        },
     },
     dependencies=[Depends(require_scope("predict")), Depends(enforce_rate_limit)],
 )

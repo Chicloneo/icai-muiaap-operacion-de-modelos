@@ -20,7 +20,10 @@ from wine_api.settings import Settings
 # Después regenera el contrato (S10.6c):
 #   uv run python -m wine_api.export_openapi && git diff contracts/openapi.json
 # Comprobación: tests/test_s10_6_openapi.py
-API_VERSION = "1.1.0"
+
+# Hemos pasado de 1.1.0 a 2.0.0, porque todos los que la utilizaban,
+# ya no pueden hacerlo sin X-API-Key
+API_VERSION = "2.0.0"
 
 API_DESCRIPTION = """
 Servicio de inferencia del proyecto **Wine Quality** de Operación de Modelos.
@@ -28,12 +31,18 @@ Servicio de inferencia del proyecto **Wine Quality** de Operación de Modelos.
 - Todas las respuestas incluyen `request_id` y la cabecera `X-Request-Id`.
 - Todos los errores comparten el sobre `ErrorResponse`; programa contra
   `error.code`, no contra `error.message`.
+- Las rutas protegidas requieren una API key en `X-API-Key`; `/health` es pública.
+- El scope `predict` permite solicitar predicciones y `admin` consultar el uso.
+  Una API key válida sin el scope requerido recibe `403 Forbidden`.
+- Si se supera el límite por cliente, responde `429` e incluye `Retry-After`
+  con los segundos que hay que esperar antes de reintentar.
 - La predicción es determinista y docente: no es una garantía de calidad.
 """
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Disponibilidad del servicio y del modelo."},
     {"name": "predictions", "description": "Inferencia de calidad de vino tinto."},
+    {"name": "admin", "description": "Operaciones de administración de la API"},
 ]
 
 
