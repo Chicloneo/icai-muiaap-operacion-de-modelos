@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
+from wine_api.rate_limit import enforce_rate_limit
 from wine_api.schemas import (
     VALID_FEATURES_EXAMPLE,
     ErrorResponse,
@@ -51,7 +52,7 @@ router = APIRouter(
         },
         503: {"model": ErrorResponse, "description": "El modelo no está cargado."},
     },
-    dependencies=[Depends(require_scope("predict"))],
+    dependencies=[Depends(require_scope("predict")), Depends(enforce_rate_limit)],
 )
 
 

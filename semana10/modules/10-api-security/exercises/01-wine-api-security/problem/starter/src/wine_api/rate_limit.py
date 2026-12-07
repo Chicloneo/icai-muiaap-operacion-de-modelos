@@ -16,6 +16,7 @@ from typing import Annotated
 from fastapi import Depends, Request, Response  # noqa: F401 - pista para S10.4c
 
 from wine_api.security import ClientDep
+from wine_api.errors import RateLimitExceededError
 
 logger = logging.getLogger("wine_api.rate_limit")
 
@@ -60,7 +61,11 @@ class FixedWindowRateLimiter:
         # Usa `self.clock()`, nunca `time.time()`: así los tests controlan el
         # reloj. Mira `usage()` para ver cómo se lee `_windows`.
         # Comprobación: los tres primeros tests de tests/test_s10_4_rate_limit.py
-        raise NotImplementedError("TODO S10.4b")
+        with self._lock:
+            if not self._windows.get(f"{key}", None):
+                self.clock()
+            elif self._windows.get(f"{key}") > self.window_seconds:
+                self.clock()
 
     def usage(self, key: str) -> int:
         """Peticiones contadas para `key` en la ventana actual."""
@@ -93,4 +98,7 @@ def enforce_rate_limit(client: ClientDep, limiter: RateLimiterDep) -> None:
     #   `response: Response`.
     # ¿Por qué esta dependencia va DESPUÉS de autenticar y autorizar?
     # Comprobación: uv run pytest -q tests/test_s10_4_rate_limit.py
-    raise NotImplementedError("TODO S10.4c")
+    try:
+        limiter.hit(key=client.name, limit=client.rate_limit_per_minute)
+    except Exception as e:
+        raise RateLimitExceededError(secs=client.rate_limit_per_minute) from e

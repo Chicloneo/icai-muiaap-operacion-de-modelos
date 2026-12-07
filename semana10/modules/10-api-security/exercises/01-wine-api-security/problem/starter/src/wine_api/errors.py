@@ -76,10 +76,12 @@ class PermissionDeniedError(WineApiError):
 class RateLimitExceededError(WineApiError):
     status_code = 429
     code = ErrorCode.RATE_LIMITED
-    message = "Se ha superado el número de peticiones por segundo"
+    message = "Se ha superado el número de peticiones por minuto"
 
     def __init__(self, secs: int):
-        super().__init__(headers={"Retry-After": secs, "X-RateLimit-Remaining": 0})
+        super().__init__(
+            headers={"Retry-After": f"{secs}", "X-RateLimit-Remaining": f"{0}"}
+        )
 
 
 def error_response(
