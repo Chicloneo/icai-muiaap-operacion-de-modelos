@@ -1,4 +1,5 @@
 """Carga del modelo entrenado."""
+
 from functools import lru_cache
 from pathlib import Path
 

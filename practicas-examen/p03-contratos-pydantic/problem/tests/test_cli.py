@@ -1,4 +1,5 @@
 """Tests de src/reservas/predict.py (NO MODIFICAR)."""
+
 import json
 
 from reservas import predict

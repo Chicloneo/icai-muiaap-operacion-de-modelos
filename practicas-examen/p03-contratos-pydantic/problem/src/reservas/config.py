@@ -2,6 +2,7 @@
 
 La ruta del modelo se puede cambiar con la variable de entorno MODEL_PATH.
 """
+
 import os
 from pathlib import Path
 
