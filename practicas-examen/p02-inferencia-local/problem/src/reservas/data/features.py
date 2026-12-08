@@ -1,4 +1,5 @@
 """Variables del modelo y preparacion de la entrada (TU)."""
+
 import pandas as pd
 
 NUMERICAS = [
@@ -21,7 +22,21 @@ def validar_campos(datos: dict) -> None:
     #   de `datos` no estan en VARIABLES. Si hay alguna, lanza ValueError con un
     #   mensaje que incluya sus nombres (el usuario tiene que saber que corregir).
     #   Comprobacion: tests/test_features.py::test_validar_campos_*
-    raise NotImplementedError("TODO: validar_campos")
+
+    variables_que_faltan = []
+    variables_que_sobran = []
+    for clave in datos:
+        if clave not in VARIABLES:
+            variables_que_sobran.append(clave)
+    for variable in VARIABLES:
+        if variable not in datos:
+            variables_que_faltan.append(variable)
+
+    if len(variables_que_faltan + variables_que_sobran) > 0:
+        raise ValueError(
+            f"En tus datos faltan las variables {variables_que_faltan} "
+            f"\n y sobran las variables {variables_que_sobran}"
+        )
 
 
 def preparar_fila(datos: dict) -> pd.DataFrame:
@@ -30,4 +45,8 @@ def preparar_fila(datos: dict) -> pd.DataFrame:
     #   columns=VARIABLES. El modelo se entreno con ese orden: un diccionario
     #   puede llegar desordenado y no debe importar.
     #   Comprobacion: tests/test_features.py::test_preparar_fila_*
-    raise NotImplementedError("TODO: preparar_fila")
+
+    validar_campos(datos)
+    return pd.DataFrame(
+        [[datos[variable] for variable in VARIABLES]], columns=VARIABLES
+    )
