@@ -108,14 +108,21 @@ Después vuelve a ejecutar `uv run entrenar` para dejarlo bien.
 1. ¿Por qué se comprueba el manifiesto **antes** de cargar el `joblib`?
 
    Porque entonces no sabríamos con qué estamos trabajando
-   
+
 2. ¿Por qué escribir el manifiesto con `Manifiesto(...).model_dump_json()` y no
    con `json.dump` de un diccionario hecho a mano?
 3. `ArtefactoIncompatible` hereda de `ValueError`. ¿Qué ventaja tiene crear una
    excepción propia en vez de lanzar `ValueError` directamente?
+
+   Especificar y concretar el error al usuario final. 
+
 4. El manifiesto guarda `version_sklearn` pero no se comprueba al cargar. ¿Qué
    harías si la versión instalada no coincide? ¿Error, aviso o nada?
+
+   Depende si el la diferencia entre versiones es major, minor o patch. 
+
 5. ¿Por qué el artefacto **no** se sube al repositorio, si es tan importante?
+   Pesa demasiado, y no queremos revelar nuestro modelo.
    ¿Dónde lo guardarías en un proyecto real? (Piensa en MLflow, semana 1.)
 
 ## Entrega
