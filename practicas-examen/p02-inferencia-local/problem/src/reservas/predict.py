@@ -5,7 +5,6 @@ import json
 import sys
 
 from reservas.inference import predecir
-from reservas.data.features import preparar_fila
 
 
 def main(argv: list[str] | None = None) -> int:

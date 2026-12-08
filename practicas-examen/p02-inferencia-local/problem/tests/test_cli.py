@@ -1,4 +1,5 @@
 """Tests de src/reservas/predict.py y del comando predecir (NO MODIFICAR)."""
+
 import json
 import tomllib
 
