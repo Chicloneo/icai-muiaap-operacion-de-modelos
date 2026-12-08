@@ -8,14 +8,16 @@ con el codigo que lo va a usar.
       model.joblib
       manifest.json
 """
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import json
 
 import joblib
 import sklearn
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from reservas.config import RUTA_ARTEFACTO, VERSION_MODELO
 from reservas.data.features import VARIABLES
@@ -36,7 +38,13 @@ class Manifiesto(BaseModel):
     #   metricas (diccionario de str a float) y version_sklearn.
     #   Pydantic convertira la fecha ISO del JSON en datetime al leerlo.
     #   Comprobacion: tests/test_artefacto.py::test_manifiesto_*
-    pass
+    model_config = ConfigDict(extra="forbid")
+
+    version_modelo: str
+    fecha_entrenamiento: datetime
+    variables: list[str]
+    metricas: dict[str, float]
+    version_sklearn: str
 
 
 @dataclass(frozen=True)
@@ -48,7 +56,10 @@ class Artefacto:
 
 
 def guardar_artefacto(
-    modelo, metricas: dict, carpeta: Path = RUTA_ARTEFACTO, version: str = VERSION_MODELO
+    modelo,
+    metricas: dict,
+    carpeta: Path = RUTA_ARTEFACTO,
+    version: str = VERSION_MODELO,
 ) -> Path:
     """Guarda model.joblib y manifest.json en `carpeta` y devuelve la carpeta."""
     # TODO 2: crea la carpeta (con sus padres), guarda el modelo con joblib y
@@ -57,7 +68,20 @@ def guardar_artefacto(
     #   Construye un Manifiesto y escribelo con model_dump_json(indent=2):
     #   asi el fichero siempre cumple el contrato.
     #   Comprobacion: tests/test_artefacto.py::test_guardar_* y test_contenido_del_manifiesto
-    raise NotImplementedError("TODO 2: guardar_artefacto")
+    carpeta.mkdir(parents=True, exist_ok=True)
+    joblib.dump(modelo, filename=carpeta / NOMBRE_MODELO)
+
+    with open(carpeta / NOMBRE_MANIFIESTO, "w", encoding="utf-8") as a:
+        manifest = Manifiesto(
+            version_modelo=version,
+            fecha_entrenamiento=datetime.now(timezone.utc),
+            variables=VARIABLES,
+            metricas=metricas,
+            version_sklearn=sklearn.__version__,
+        ).model_dump_json(indent=2)
+        a.write(manifest)
+
+    return carpeta
 
 
 def leer_manifiesto(carpeta: Path = RUTA_ARTEFACTO) -> Manifiesto:
@@ -67,7 +91,15 @@ def leer_manifiesto(carpeta: Path = RUTA_ARTEFACTO) -> Manifiesto:
     #   Manifiesto.model_validate_json (un manifiesto incompleto debe fallar
     #   con ValidationError, no mas tarde con un KeyError).
     #   Comprobacion: tests/test_artefacto.py::test_leer_manifiesto_*
-    raise NotImplementedError("TODO 3: leer_manifiesto")
+    carpeta = carpeta / NOMBRE_MANIFIESTO
+    if not carpeta.exists():
+        raise FileNotFoundError(
+            "No existe la carpeta del modelo. Genéralo con \n uv run entrenar"
+        )
+    with open(carpeta, "r") as a:
+        # model_validate_json espera un string, y json.load() devuelve un dict
+        manifiesto = a.read()
+    return Manifiesto.model_validate_json(manifiesto)
 
 
 def cargar_artefacto(carpeta: Path = RUTA_ARTEFACTO) -> Artefacto:
@@ -79,4 +111,13 @@ def cargar_artefacto(carpeta: Path = RUTA_ARTEFACTO) -> Artefacto:
     #   3) si falta model.joblib, FileNotFoundError ("uv run entrenar");
     #   4) devuelve Artefacto(modelo=..., manifiesto=...).
     #   Comprobacion: tests/test_artefacto.py::test_ida_y_vuelta_* y test_cargar_*
-    raise NotImplementedError("TODO 4: cargar_artefacto")
+    manifiesto = leer_manifiesto(carpeta)
+    if manifiesto.variables != VARIABLES:
+        raise ArtefactoIncompatible(
+            f"Las variables que requiere el modelo {VARIABLES} no son las introducidas"
+        )
+    ruta_modelo = carpeta / NOMBRE_MODELO
+    if not ruta_modelo.exists():
+        raise FileNotFoundError("No existe el modelo. Genéralo con \n uv run entrenar")
+    modelo = joblib.load(carpeta / NOMBRE_MODELO)
+    return Artefacto(modelo=modelo, manifiesto=manifiesto)

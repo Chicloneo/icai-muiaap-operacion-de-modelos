@@ -106,6 +106,9 @@ Después vuelve a ejecutar `uv run entrenar` para dejarlo bien.
 ## Preguntas de repaso (para el examen)
 
 1. ¿Por qué se comprueba el manifiesto **antes** de cargar el `joblib`?
+
+   Porque entonces no sabríamos con qué estamos trabajando
+   
 2. ¿Por qué escribir el manifiesto con `Manifiesto(...).model_dump_json()` y no
    con `json.dump` de un diccionario hecho a mano?
 3. `ArtefactoIncompatible` hereda de `ValueError`. ¿Qué ventaja tiene crear una
