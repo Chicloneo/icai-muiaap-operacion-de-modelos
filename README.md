@@ -2,6 +2,8 @@
 
 ![MLOps Pipeline](assets/Pipeline_MLOps.png)
 
+[![CI](https://github.com/Chicloneo/icai-muiaap-operacion-de-modelos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Chicloneo/icai-muiaap-operacion-de-modelos/actions/workflows/ci.yml)
+
 Repository of projects for the **Machine Learning Operations** course.
 
 ---
