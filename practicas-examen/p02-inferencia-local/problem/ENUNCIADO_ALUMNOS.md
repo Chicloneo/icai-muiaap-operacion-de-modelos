@@ -93,13 +93,16 @@ claro y no una traza de Python.
 
 1. ¿Qué pasaría si `preparar_fila()` construyera el DataFrame con
    `list(datos.values())` en vez de recorrer `VARIABLES`?
+   Podríamos no respetar el orden de las features con que fue entrenado el modelo. No fallaría, pero no tendría sentido. 
 2. ¿Por qué `train.py` importa `VARIABLES` desde `data/features.py` en lugar
    de definir su propia lista?
-3. ¿Qué ventaja tiene `lru_cache` frente a cargar el joblib en cada llamada?
-   ¿Y frente a cargarlo como variable global al importar el módulo?
+   Porque queremos una estructura separada de scripts.
+3. ¿Qué ventaja tiene `lru_cache` frente a cargar el joblib en cada llamada? El modelo es un artefacto pesado.
+   ¿Y frente a cargarlo como variable global al importar el módulo? En este caso podríamos cargarlo y que el usuario no lo llegue a utilizar, lo cual sería inútil. En nuestra solución solo lo cargamos una vez, y lo llamamos cuando es necesario.
 4. `validar_campos()` detecta campos que faltan o sobran. ¿Qué errores **no**
    detecta? (Piensa en `"adultos": -3` o `"canal": "email"`.) Esto lo resuelve
    la práctica 3 con Pydantic.
+   No valida los datos individualmente, sino solamente que estén las mismas features.
 
 ## Entrega
 

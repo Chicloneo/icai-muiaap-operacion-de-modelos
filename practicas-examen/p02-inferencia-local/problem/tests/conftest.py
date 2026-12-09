@@ -1,4 +1,5 @@
 """Fixtures comunes (NO MODIFICAR)."""
+
 import pytest
 
 from reservas import train

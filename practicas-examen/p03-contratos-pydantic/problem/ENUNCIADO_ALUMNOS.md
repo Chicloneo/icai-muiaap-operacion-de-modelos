@@ -119,15 +119,28 @@ no una traza de Python.
 
 1. ¿Por qué el validador de `canal` tiene que ser `mode="before"`? ¿Qué
    pasaría con `" Web "` si fuera `mode="after"`?
+
+   Porque intentaría validar " Web " antes de hacer `.strip().lower()`, lo cual daría error
+
 2. ¿Por qué la regla de capacidad es un `model_validator` y no un
    `field_validator` sobre `ninos`?
+
+   `field_validator` no tiene acceso a todos los campos a la vez.
+
 3. Ejecuta `reserva_invalida.json`: tiene 4 adultos y 4 niños, pero el error de
    capacidad **no aparece**. ¿Por qué? (Pista: ¿cuándo se ejecuta un validador
    `after` si algún campo ya ha fallado?)
+
+   Primero raisea el error de validación individual para los campos. Si los corrigiéramo, entonces sí saltaría el error de validación del modelo
 4. Prueba `ReservaEntrada(**{..., "noches": "3"})`. ¿Falla? Investiga el modo
    estricto (`strict=True`) y decide si lo querrías para este modelo.
+
+   No falla porque pydantic trata de pasar a entero siempre que sea posible. En este caso yo creo que interesa tener flexibilidad.
 5. ¿Qué ganas validando también la **salida**, si la genera tu propio código?
+
+   Ganamos una capa más de validación, y poder detectar errores en el código. Además, conviene validar la salida sobre todo en casos no deterministas, como los LLMs, que pueden alucinar.
 6. ¿Qué diferencia hay entre `model_dump()` y `model_dump_json()`?
+El primero devuelve un diccinoario y el segundo un json.
 
 ## Entrega
 

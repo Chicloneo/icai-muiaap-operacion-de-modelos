@@ -1,4 +1,5 @@
 """Carga del modelo: un joblib con el payload {"modelo", "variables", "version"} (B3)."""
+
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -24,6 +25,11 @@ class ModeloCargado:
     version: str
 
 
+@lru_cache(maxsize=1)  # Para que el modelo solo se cargue una vez. Se guarda en caché.
+# Maxsize=1 par que el array de caché tenga tamaño 1.
+# Si quieres cargar dos modelos, se debería hacer dentro de una misma función con maxsize=2
+# y hacer un return de dos modelos
+# Esta caché se define para esta función en concreto
 def cargar_modelo(ruta: Path = RUTA_MODELO) -> ModeloCargado:
     """Carga el payload una sola vez y comprueba que es compatible."""
     # TODO B3:
@@ -33,4 +39,33 @@ def cargar_modelo(ruta: Path = RUTA_MODELO) -> ModeloCargado:
     #   - si el payload no es un dict con CLAVES_PAYLOAD, o sus variables no son
     #     exactamente VARIABLES: ModeloIncompatible;
     #   - devuelve ModeloCargado(modelo=..., version=...).
-    raise NotImplementedError("TODO B3: cargar_modelo")
+
+    # También vale hacer esto con un try/except
+
+    if not ruta.exists():
+        raise FileNotFoundError(
+            "El modelo aún no existe."
+            + "Para generarlo, ejecutar en terminal"
+            + "\n uv run entrenar"
+        )
+
+    modelo = joblib.load(ruta)
+
+    if not isinstance(modelo, dict):
+        raise ModeloIncompatible("Modelo incompatible")
+
+    if CLAVES_PAYLOAD != set(modelo.keys()):
+        raise ModeloIncompatible("Modelo incompatible")
+
+    # print("/"*300, modelo)
+
+    if modelo["variables"] != VARIABLES:
+        raise ModeloIncompatible("Modelo incompatible")
+
+    # print(modelo["variables"])
+    # print(VARIABLES)
+
+    # print(list(modelo))
+    # print(list(CLAVES_PAYLOAD))
+
+    return ModeloCargado(modelo=modelo["modelo"], version=modelo["version"])

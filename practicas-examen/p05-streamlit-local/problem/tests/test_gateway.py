@@ -1,4 +1,5 @@
 """Tests de frontend/gateway.py (NO MODIFICAR)."""
+
 import pytest
 from pydantic import ValidationError
 
@@ -34,7 +35,9 @@ def test_traducir_un_mensaje_por_error(caso_ok):
 def test_traducir_error_entre_campos(caso_ok):
     caso_ok.update(adultos=4, ninos=4)
     mensajes = gateway.traducir_errores(error_de(caso_ok))
-    assert mensajes == ["Reserva: Una habitacion admite como maximo 6 huespedes (adultos + ninos = 8)"]
+    assert mensajes == [
+        "Reserva: Una habitacion admite como maximo 6 huespedes (adultos + ninos = 8)"
+    ]
 
 
 # --- TODO 2: consultar_modelo ---------------------------------------------------

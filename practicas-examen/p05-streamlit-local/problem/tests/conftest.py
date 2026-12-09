@@ -1,4 +1,5 @@
 """Fixtures comunes (NO MODIFICAR)."""
+
 from dataclasses import dataclass
 
 import pytest

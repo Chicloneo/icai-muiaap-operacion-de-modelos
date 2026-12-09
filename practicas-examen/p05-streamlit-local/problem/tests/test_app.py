@@ -3,6 +3,7 @@
 AppTest ejecuta frontend/app.py sin navegador y permite pulsar botones y
 cambiar widgets desde el test.
 """
+
 import pytest
 from streamlit.testing.v1 import AppTest
 

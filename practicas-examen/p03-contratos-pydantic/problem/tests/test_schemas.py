@@ -1,4 +1,5 @@
 """Tests de src/reservas/schemas.py (NO MODIFICAR)."""
+
 import pytest
 from pydantic import ValidationError
 
@@ -33,7 +34,9 @@ def test_valores_fuera_de_rango(caso_ok, campo, valor):
     assert error.value.errors()[0]["loc"] == (campo,)
 
 
-@pytest.mark.parametrize("limite", [{"antelacion_dias": 0}, {"antelacion_dias": 365}, {"noches": 30}])
+@pytest.mark.parametrize(
+    "limite", [{"antelacion_dias": 0}, {"antelacion_dias": 365}, {"noches": 30}]
+)
 def test_los_limites_son_validos(caso_ok, limite):
     caso_ok.update(limite)
     ReservaEntrada(**caso_ok)

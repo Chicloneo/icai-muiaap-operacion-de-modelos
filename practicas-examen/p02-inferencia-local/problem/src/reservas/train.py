@@ -1,4 +1,5 @@
 """Entrenamiento del modelo (HECHO). Uso: uv run entrenar"""
+
 from pathlib import Path
 
 import joblib
@@ -32,7 +33,10 @@ def construir_modelo() -> Pipeline:
         ]
     )
     return Pipeline(
-        [("preprocesado", preprocesado), ("clasificador", LogisticRegression(max_iter=1000))]
+        [
+            ("preprocesado", preprocesado),
+            ("clasificador", LogisticRegression(max_iter=1000)),
+        ]
     )
 
 

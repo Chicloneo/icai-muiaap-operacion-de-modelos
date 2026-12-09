@@ -5,7 +5,7 @@ from app.dependencies import ArtefactoDep
 from reservas.inference import predecir
 from reservas.schemas import PrediccionSalida, ReservaEntrada
 
-router = APIRouter(tags=["prediccion"])
+router = APIRouter(prefix="/predict", tags=["prediccion"])
 
 
 # TODO 4: ruta POST /predict.
@@ -17,3 +17,8 @@ router = APIRouter(tags=["prediccion"])
 #   - Llama a predecir(entrada, artefacto) del backend: la API no repite la
 #     logica de inferencia.
 #   Comprobacion: tests/test_api.py::test_predict_*
+
+@router.post("")
+def predict(entrada: ReservaEntrada, modelo: ArtefactoDep)->PrediccionSalida:
+    prediccion = predecir(entrada, modelo)
+    return prediccion

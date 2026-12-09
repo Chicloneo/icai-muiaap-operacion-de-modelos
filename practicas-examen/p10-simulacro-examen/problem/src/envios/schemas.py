@@ -1,7 +1,14 @@
 """Contratos de entrada y salida del modelo (B1 y B2). Reglas en el enunciado."""
+
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 MAX_KM_NACIONAL = 1500
 
@@ -15,7 +22,36 @@ class EnvioEntrada(BaseModel):
     #   - `transportista` normalizado (espacios y mayusculas) antes de validarlo;
     #   - regla entre campos: un envio NO internacional no puede superar
     #     MAX_KM_NACIONAL km. Mensaje: "Un envio nacional no puede superar 1500 km".
-    pass
+    model_config = ConfigDict(extra="forbid")
+
+    distancia_km: float = Field(
+        gt=0, le=5000, description="Distancia hasta el punto de entrega"
+    )
+
+    peso_kg: float = Field(gt=0, le=70, description="Peso del paquete en kg")
+
+    dias_prometidos: int = Field(
+        ge=1, le=15, description="Días de espera que se prometieron al cliente"
+    )
+
+    transportista: Literal["rapido", "estandar", "economico"]
+
+    es_internacional: bool = Field(
+        description="True si el envío es internacional" + "False en caso contrario"
+    )
+
+    envios_en_cola: int = Field(ge=0, le=1000, description="Cuántos envíos hay en cola")
+
+    @field_validator("transportista", mode="before")
+    @classmethod
+    def validar_transportista(cls, value: str):
+        return value.lower().strip()
+
+    @model_validator(mode="after")
+    def validar_internacional(self):
+        if not self.es_internacional and self.distancia_km > MAX_KM_NACIONAL:
+            raise ValueError(f"Un envio nacional no puede superar {MAX_KM_NACIONAL} km")
+        return self
 
 
 class PrediccionSalida(BaseModel):
@@ -23,4 +59,12 @@ class PrediccionSalida(BaseModel):
 
     # TODO B2: probabilidad_retraso (0 a 1), nivel ("a_tiempo", "riesgo" o
     #   "retraso_probable") y version_modelo (texto).
-    pass
+    model_config = ConfigDict(extra="forbid")
+
+    probabilidad_retraso: float = Field(
+        ge=0, le=1, description="Probabilidad de que el envío llegue con retraso"
+    )
+
+    nivel: Literal["a_tiempo", "riesgo", "retraso_probable"]
+
+    version_modelo: str

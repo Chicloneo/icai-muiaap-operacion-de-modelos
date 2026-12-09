@@ -2,6 +2,7 @@
 
 Codigos de salida: 0 correcto, 1 fichero no legible, 2 datos invalidos.
 """
+
 import argparse
 import json
 import sys
@@ -40,7 +41,17 @@ def main(argv: list[str] | None = None) -> int:
     #   nada en stdout). Si es valida, llama a predecir() e imprime el
     #   resultado en JSON (investiga model_dump_json) y devuelve 0.
     #   Comprobacion: tests/test_cli.py
-    raise NotImplementedError("TODO 7: validar la entrada y predecir")
+    try:
+        datos = ReservaEntrada(**datos)
+    except ValidationError as e:
+        print(
+            "Error: datos de la reserva no validos \n",
+            formatear_errores(e),
+            file=sys.stderr,
+        )
+        return 2
+    print(predecir(datos).model_dump_json())
+    return 0
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ dependencies = [
     "joblib",
     "pandas",
     "pydantic",
+    "ruff>=0.17.6",
     "scikit-learn",
     "streamlit",
 ]
