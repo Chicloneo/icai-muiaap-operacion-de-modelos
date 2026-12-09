@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "features/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: S2 - Wine Quality
+            path: semana2/wine-quality-project
+          - name: S3 - Inference Contracts
+            path: semana3
+          - name: S4 - Model Packaging
+            path: semana4
+          - name: S5 - First Streamlit
+            path: semana5
+          - name: S5 - Churn Streamlit (solución)
+            path: semana5/modules/05-streamlit-basic-model-ui/solutions/01-churn-streamlit
+          - name: S6 - UX Model Consumption
+            path: semana6
+          - name: S7 - HTTP & REST Clients
+            path: semana7/modules/07-http-rest-clients
+          - name: S7 - Wine HTTP Gateway (solución)
+            path: semana7/modules/07-http-rest-clients/solutions/03-wine-http-gateway
+          - name: S9 - API Professional
+            path: semana9/modules/09-api-professional
+          - name: S9 - Wine API Hardening (solución)
+            path: semana9/modules/09-api-professional/solutions/02-wine-api-hardening
+          - name: S10 - API Security
+            path: semana10/modules/10-api-security
+          - name: S10 - Wine API Security (solución)
+            path: semana10/modules/10-api-security/solutions/01-wine-api-security
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "${{ matrix.path }}/uv.lock"
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.path }}
+        run: uv sync --locked
+
+      - name: Run pytest
+        working-directory: ${{ matrix.path }}
+        run: uv run --no-sync pytest -q
+
+  lint:
+    name: Lint (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: S9 - API Professional
+            path: semana9/modules/09-api-professional
+          - name: S10 - API Security
+            path: semana10/modules/10-api-security
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "${{ matrix.path }}/uv.lock"
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.path }}
+        run: uv sync --locked
+
+      - name: Run ruff check
+        working-directory: ${{ matrix.path }}
+        run: uv run --no-sync ruff check .
