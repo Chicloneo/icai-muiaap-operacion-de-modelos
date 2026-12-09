@@ -1,4 +1,5 @@
 """Tests de la API FastAPI (NO MODIFICAR)."""
+
 import pytest
 from fastapi.testclient import TestClient
 

@@ -1,4 +1,5 @@
 """Tests de la API key (NO MODIFICAR)."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -52,7 +53,9 @@ def test_sin_cabecera_da_401(modelo_que_no_debe_usarse, caso_ok):
 
 
 def test_clave_incorrecta_da_401(modelo_que_no_debe_usarse, caso_ok):
-    respuesta = cliente_anonimo.post("/predict", json=caso_ok, headers={"X-API-Key": "mala"})
+    respuesta = cliente_anonimo.post(
+        "/predict", json=caso_ok, headers={"X-API-Key": "mala"}
+    )
     assert respuesta.status_code == 401
     assert respuesta.json() == NO_AUTORIZADO
 
@@ -65,18 +68,26 @@ def test_clave_con_caracteres_no_ascii_da_401(modelo_que_no_debe_usarse, caso_ok
 
 
 def test_clave_correcta_da_200(artefacto_en_disco, caso_ok):
-    respuesta = cliente_anonimo.post("/predict", json=caso_ok, headers={"X-API-Key": CLAVE_TEST})
+    respuesta = cliente_anonimo.post(
+        "/predict", json=caso_ok, headers={"X-API-Key": CLAVE_TEST}
+    )
     assert respuesta.status_code == 200
 
 
 def test_el_nombre_de_la_cabecera_no_distingue_mayusculas(artefacto_en_disco, caso_ok):
-    respuesta = cliente_anonimo.post("/predict", json=caso_ok, headers={"x-api-key": CLAVE_TEST})
+    respuesta = cliente_anonimo.post(
+        "/predict", json=caso_ok, headers={"x-api-key": CLAVE_TEST}
+    )
     assert respuesta.status_code == 200
 
 
-def test_sin_api_key_configurada_se_rechaza_todo(monkeypatch, modelo_que_no_debe_usarse, caso_ok):
+def test_sin_api_key_configurada_se_rechaza_todo(
+    monkeypatch, modelo_que_no_debe_usarse, caso_ok
+):
     monkeypatch.delenv("API_KEY", raising=False)
-    respuesta = cliente_anonimo.post("/predict", json=caso_ok, headers={"X-API-Key": ""})
+    respuesta = cliente_anonimo.post(
+        "/predict", json=caso_ok, headers={"X-API-Key": ""}
+    )
     assert respuesta.status_code == 401
 
 
@@ -92,7 +103,9 @@ def test_health_sigue_siendo_publico():
 
 def test_openapi_documenta_el_401():
     operacion = cliente_anonimo.get("/openapi.json").json()["paths"]["/predict"]["post"]
-    assert operacion["responses"]["401"]["description"] == "API key incorrecta o ausente"
+    assert (
+        operacion["responses"]["401"]["description"] == "API key incorrecta o ausente"
+    )
     nombres = [p["name"].lower() for p in operacion.get("parameters", [])]
     assert "x-api-key" in nombres
 

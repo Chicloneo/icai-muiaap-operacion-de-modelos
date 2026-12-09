@@ -1,4 +1,5 @@
 """Inferencia: de una ReservaEntrada validada a una PrediccionSalida validada (HECHO)."""
+
 from reservas.data.features import preparar_fila
 from reservas.model.artefacto import Artefacto
 from reservas.model.cargador import cargar_modelo
@@ -17,7 +18,9 @@ def clasificar_riesgo(probabilidad: float) -> str:
     return "alto"
 
 
-def predecir(entrada: ReservaEntrada, artefacto: Artefacto | None = None) -> PrediccionSalida:
+def predecir(
+    entrada: ReservaEntrada, artefacto: Artefacto | None = None
+) -> PrediccionSalida:
     """Calcula la probabilidad de cancelacion y el riesgo de una reserva.
 
     Si no se pasa `artefacto`, se usa el cargado desde disco. Pasarlo

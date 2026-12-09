@@ -1,4 +1,5 @@
 """Tests de la documentacion OpenAPI (NO MODIFICAR)."""
+
 from fastapi.testclient import TestClient
 
 from app.main import app

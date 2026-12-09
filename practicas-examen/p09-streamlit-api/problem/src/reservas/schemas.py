@@ -1,4 +1,5 @@
 """Contratos de entrada y salida del modelo."""
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -21,9 +22,13 @@ EJEMPLO_RESERVA = {
 class ReservaEntrada(BaseModel):
     """Datos de una reserva que recibe el modelo."""
 
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [EJEMPLO_RESERVA]})
+    model_config = ConfigDict(
+        extra="forbid", json_schema_extra={"examples": [EJEMPLO_RESERVA]}
+    )
 
-    antelacion_dias: int = Field(ge=0, le=365, description="Dias entre la reserva y la llegada")
+    antelacion_dias: int = Field(
+        ge=0, le=365, description="Dias entre la reserva y la llegada"
+    )
     noches: int = Field(ge=1, le=30)
     adultos: int = Field(ge=1, le=4)
     ninos: int = Field(ge=0, le=4)
@@ -56,4 +61,6 @@ class PrediccionSalida(BaseModel):
 
     probabilidad_cancelacion: float = Field(ge=0, le=1)
     riesgo: Literal["bajo", "medio", "alto"]
-    version_modelo: str = Field(description="Version del modelo que ha hecho la prediccion")
+    version_modelo: str = Field(
+        description="Version del modelo que ha hecho la prediccion"
+    )

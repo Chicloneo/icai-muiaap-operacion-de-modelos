@@ -1,4 +1,5 @@
 """Tests propios de la practica 7 (ya resueltos)."""
+
 from fastapi.testclient import TestClient
 
 import app.dependencies as dependencias

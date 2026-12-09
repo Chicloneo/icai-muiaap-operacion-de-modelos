@@ -1,4 +1,5 @@
 """POST /predict: riesgo de cancelacion de una reserva (requiere API key)."""
+
 from fastapi import APIRouter, Depends
 
 from app.dependencies import ArtefactoDep
