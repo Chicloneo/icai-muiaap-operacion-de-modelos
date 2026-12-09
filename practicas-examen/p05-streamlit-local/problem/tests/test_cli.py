@@ -1,4 +1,5 @@
 """Tests de src/reservas/predict.py (NO MODIFICAR)."""
+
 import json
 
 import pytest
@@ -53,7 +54,9 @@ def test_cli_error_entre_campos_devuelve_2(tmp_path, capsys, caso_ok):
 
 def test_cli_modelo_no_disponible_devuelve_1(tmp_path, capsys, caso_ok, monkeypatch):
     def sin_modelo(entrada):
-        raise FileNotFoundError("No se encuentra manifest.json. Generalo con: uv run entrenar")
+        raise FileNotFoundError(
+            "No se encuentra manifest.json. Generalo con: uv run entrenar"
+        )
 
     monkeypatch.setattr(predict, "predecir", sin_modelo)
     fichero = escribir_json(tmp_path / "reserva.json", caso_ok)

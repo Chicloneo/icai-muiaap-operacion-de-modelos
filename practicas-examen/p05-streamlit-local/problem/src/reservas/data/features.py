@@ -1,4 +1,5 @@
 """Variables del modelo y preparacion de la entrada (HECHO)."""
+
 import pandas as pd
 
 from reservas.schemas import ReservaEntrada

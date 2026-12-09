@@ -1,4 +1,5 @@
 """Entrenamiento del modelo (HECHO). Uso: uv run entrenar"""
+
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
@@ -30,7 +31,10 @@ def construir_modelo() -> Pipeline:
         ]
     )
     return Pipeline(
-        [("preprocesado", preprocesado), ("clasificador", LogisticRegression(max_iter=1000))]
+        [
+            ("preprocesado", preprocesado),
+            ("clasificador", LogisticRegression(max_iter=1000)),
+        ]
     )
 
 
