@@ -9,7 +9,10 @@ Configuracion (variables de entorno o fichero .env):
     API_URL   URL base de la API (por defecto http://localhost:8000)
     API_KEY   clave que se envia en la cabecera X-API-Key
 """
+
+import json
 import os
+import sys
 from dataclasses import dataclass, field
 
 import httpx
@@ -35,15 +38,11 @@ ETIQUETAS = {
     "cancelaciones_previas": "Cancelaciones previas",
     "peticiones_especiales": "Peticiones especiales",
 }
-MENSAJE_MODELO_NO_DISPONIBLE = (
-    "El modelo no está disponible en este momento. Inténtalo más tarde o avisa al equipo técnico."
-)
+MENSAJE_MODELO_NO_DISPONIBLE = "El modelo no está disponible en este momento. Inténtalo más tarde o avisa al equipo técnico."
 MENSAJE_API_NO_DISPONIBLE = (
     "No se puede conectar con el servicio de predicción. Inténtalo más tarde."
 )
-MENSAJE_NO_AUTORIZADO = (
-    "El frontend no está autorizado a usar la API. Avisa al equipo técnico (revisar API_KEY)."
-)
+MENSAJE_NO_AUTORIZADO = "El frontend no está autorizado a usar la API. Avisa al equipo técnico (revisar API_KEY)."
 MENSAJE_ERROR_INESPERADO = "Ha ocurrido un error inesperado. Inténtalo más tarde."
 
 
@@ -64,7 +63,10 @@ def crear_cliente() -> httpx.Client:
     #   - timeout = TIMEOUT_SEGUNDOS. Sin timeout, si la API se cuelga, la
     #     interfaz se queda esperando para siempre.
     #   Comprobacion: tests/test_gateway.py::test_crear_cliente_usa_la_configuracion
-    raise NotImplementedError("TODO 1: crear_cliente")
+
+    headers = {"X-API-Key": API_KEY}
+
+    return httpx.Client(base_url=API_URL, headers=headers, timeout=TIMEOUT_SEGUNDOS)
 
 
 def traducir_errores_api(detalle: list[dict]) -> list[str]:
@@ -75,7 +77,18 @@ def traducir_errores_api(detalle: list[dict]) -> list[str]:
     #   Los errores del model_validator traen loc == ["body"]: usa "Reserva".
     #   Quita el prefijo "Value error, " del mensaje.
     #   Comprobacion: tests/test_gateway.py::test_traducir_*
-    raise NotImplementedError("TODO 2: traducir_errores_api")
+    errores = []
+    for error in detalle:
+        campo = error.get("loc")
+        mensaje = error.get("msg")
+
+        if campo == ["body"]:
+            errores.append(f"Reserva: {mensaje.removeprefix('Value error, ')}")
+            continue
+
+        campo = ETIQUETAS[campo[1]]
+        errores.append(f"{campo}: {mensaje.removeprefix('Value error, ')}")
+    return errores
 
 
 def consultar_modelo(valores: dict, cliente: httpx.Client | None = None) -> Respuesta:
@@ -99,4 +112,49 @@ def consultar_modelo(valores: dict, cliente: httpx.Client | None = None) -> Resp
     #        503 -> MENSAJE_MODELO_NO_DISPONIBLE
     #        otro -> MENSAJE_ERROR_INESPERADO
     #   Comprobacion: tests/test_gateway.py (bloques TODO 3) y tests/test_app.py
-    raise NotImplementedError("TODO 3: consultar_modelo")
+
+    try:
+        cliente_lo_he_creado_yo = False
+        if not cliente:
+            cliente = crear_cliente()
+            cliente_lo_he_creado_yo = True
+
+        # esto no hace falta porque fastapi ya serializa con json=valores
+        # valores = json.dumps(valores)
+
+        try:
+            request = cliente.post("/predict", json=valores)
+        except httpx.RequestError:
+            return Respuesta(
+                ok=False, prediccion=None, errores=[MENSAJE_API_NO_DISPONIBLE]
+            )
+
+        if request.status_code == 200:
+            try:
+                prediccion = PrediccionSalida.model_validate(request.json())
+                return Respuesta(ok=True, prediccion=prediccion)
+            except ValidationError:
+                return Respuesta(
+                    ok=False, prediccion=None, errores=[MENSAJE_ERROR_INESPERADO]
+                )
+
+        if request.status_code == 422:
+            return Respuesta(
+                ok=False,
+                prediccion=None,
+                errores=traducir_errores_api(request.json().get("detail")),
+            )
+        elif request.status_code == 401:
+            return Respuesta(ok=False, prediccion=None, errores=[MENSAJE_NO_AUTORIZADO])
+        elif request.status_code == 503:
+            return Respuesta(
+                ok=False, prediccion=None, errores=[MENSAJE_MODELO_NO_DISPONIBLE]
+            )
+        else:
+            return Respuesta(
+                ok=False, prediccion=None, errores=[MENSAJE_ERROR_INESPERADO]
+            )
+
+    finally:
+        if cliente_lo_he_creado_yo:
+            cliente.close()
