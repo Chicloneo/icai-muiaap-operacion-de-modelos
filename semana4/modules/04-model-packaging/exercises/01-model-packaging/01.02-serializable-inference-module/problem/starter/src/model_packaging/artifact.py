@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, overload
 
+import joblib
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from model_packaging.contracts import (
@@ -15,11 +17,9 @@ from model_packaging.contracts import (
     WineQualityRequest,
 )
 
-from src.model_packaging.preprocess import PREPROCESSING_VERSION, FEATURE_NAMES
+from .preprocess import FEATURE_NAMES, PREPROCESSING_VERSION
 
-import json
-
-ARTIFACT_SCHEMA_VERSION = "wine-quality-bundle-v1" #variables globales
+ARTIFACT_SCHEMA_VERSION = "wine-quality-bundle-v1"
 DEFAULT_BUNDLE_PATH = Path("models/wine_quality_bundle")
 MANIFEST_FILENAME = "manifest.json"
 MODEL_FILENAME = "model.joblib"
@@ -39,36 +39,43 @@ class WineQualityEstimator(Protocol):
     def predict_proba(self, features: list[list[float]]) -> Sequence[Sequence[float]]:
         """Devuelve probabilidades por fila."""
 
+
 @overload
-def test_validator(field:str):
+def test_validator(field: str):
     print("test")
 
-@test_validator # <------- se ejecuta esta función primero siempre que llame a continuacion_de_test_validator
-def continuacion_de_test_validator(field:str):
+
+@test_validator  # <------- se ejecuta esta función primero siempre que llame a continuacion_de_test_validator
+def continuacion_de_test_validator(field: str):
     print(field)
 
 
-
-class ArtifactManifest(BaseModel): #BaseModel hace que ArtifactManifest sea una clase de Pydantic y poder usar todos sus atributos/funciones
+class ArtifactManifest(
+    BaseModel
+):  # BaseModel hace que ArtifactManifest sea una clase de Pydantic y poder usar todos sus atributos/funciones
     """TODO: declara y valida los metadatos del bundle."""
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: str = Field(ARTIFACT_SCHEMA_VERSION)
+    schema_version: str = Field(min_length=1)
     model_version: str = Field(min_length=1)
-    preprocessing_version: str
+    preprocessing_version: str = Field(min_length=1)
     feature_names: tuple[str, ...]
     output_labels: tuple[QualityBand, ...]
     estimator_type: str = Field(min_length=1)
 
-    @field_validator("schema") # cuando se cree un objeto de esta clase, se activa @field_validator
+    @field_validator(
+        "schema"
+    )  # cuando se cree un objeto de esta clase, se activa @field_validator
     @classmethod
-    def validate_schema_version(cls, value:str) -> str:
+    def validate_schema_version(cls, value: str) -> str:
         """
         Impide crear el manifest si la versión es inválida
         """
         if value != ARTIFACT_SCHEMA_VERSION:
-            raise ValueError(f"Ha fallado la creación del manifest debido a que no cumple la versión {ARTIFACT_SCHEMA_VERSION}")
+            raise ValueError(
+                f"Ha fallado la creación del manifest debido a que no cumple la versión {ARTIFACT_SCHEMA_VERSION}"
+            )
         print("Se va a crear el manifest con este schema_version")
 
 
@@ -83,25 +90,17 @@ class LoadedModelBundle:
 def create_manifest(
     estimator: WineQualityEstimator, model_version: str
 ) -> ArtifactManifest:
-    """
-    El objetivo de esta función es, en base al estimator y model_version que recibe,
-    devolver un ArtifactManifest. 
-    Las variables mayúsculas son constantes y globales a todo el script (las puedo utilizar dentro de las clases)
-    """
+    """TODO: devuelve un manifiesto compatible con el contrato."""
 
     return ArtifactManifest(
-        schema_version = ARTIFACT_SCHEMA_VERSION,
-        model_version = model_version,
-        preprocessing_version = PREPROCESSING_VERSION,
-        feature_names = FEATURE_NAMES,
-        output_labels = OUTPUT_LABELS,
-        estimator_type = type(estimator).__name__ # para que no devuelva <object ...>
-                                                  # __ es un atributo privado
+        schema_version=ARTIFACT_SCHEMA_VERSION,
+        model_version=model_version,
+        preprocessing_version=PREPROCESSING_VERSION,
+        feature_names=FEATURE_NAMES,
+        output_labels=OUTPUT_LABELS,
+        estimator_type=type(estimator).__name__,
     )
 
-#json.loads ##########################
-#claves con comillas simples, es un diccionario de python
-#comillas dobles, es una representación en string de un json
 
 def save_model_bundle(
     bundle_path: Path,
@@ -110,21 +109,59 @@ def save_model_bundle(
 ) -> ArtifactManifest:
     """TODO: escribe manifest.json y model.joblib de forma segura."""
 
-    manifest_path: str = Path(bundle_path)
+    dir = Path(bundle_path)
+    dir.mkdir(parents=True, exist_ok=True)  # lo crea si no existe
 
-    if manifest is not None:
+    manifest_path = bundle_path / MANIFEST_FILENAME
+    manifest_path.write_text(json.dumps(manifest.model_dump(mode="json")))
 
-        with open(manifest_path / "manifest.json", "w") as m: #se normaliza la ruta para que de igual si es windows o linux
-            json.dump(manifest, m, indent=4, ensure_ascii=False)
-            
+    model_path = dir / MODEL_FILENAME
+    joblib.dump(estimator, model_path)  # lo serializamos
 
-
+    return manifest
 
 
 def load_model_bundle(bundle_path: Path) -> LoadedModelBundle:
     """TODO: valida el manifiesto antes de cargar el estimador."""
 
-    raise NotImplementedError("Implementa load_model_bundle().")
+    with open(bundle_path / MANIFEST_FILENAME, "r") as j:
+        manifest = json.load(j)
+
+    try:
+        ArtifactManifest.model_validate(manifest)
+    except:
+        raise ValueError("Manifesto no validado")
+
+    if manifest.get("schema_version") != ARTIFACT_SCHEMA_VERSION:
+        raise ValueError(f"No coinciden las schema_version")
+
+    if manifest.get("preprocessing_version") != PREPROCESSING_VERSION:
+        raise ValueError(f"No coinciden las preprocessing version")
+
+    if manifest.get("feature_names") != list(FEATURE_NAMES):
+        raise ValueError(f"No coinciden las feature_names")
+
+    if manifest.get("output_labels") != list(OUTPUT_LABELS):
+        raise ValueError(f"No coinciden las output labels")
+
+    arti_mani = ArtifactManifest(
+        schema_version=manifest.get("schema_version"),
+        model_version=manifest.get("model_version"),
+        preprocessing_version=manifest.get("preprocessing_version"),
+        feature_names=manifest.get("feature_names"),
+        output_labels=manifest.get("output_labels"),
+        estimator_type=manifest.get("estimator_type"),
+    )
+
+    estim = joblib.load(bundle_path / MODEL_FILENAME)
+
+    if isinstance(estim, dict) and "estimator" in estim:
+        estim = estim["estimator"]
+
+    if not callable(getattr(estim, "predict", None)):
+        raise ValueError("El bundle no contiene un estimador válido.")
+
+    return LoadedModelBundle(estimator=estim, manifest=arti_mani)
 
 
 def infer_wine_quality(
@@ -133,4 +170,25 @@ def infer_wine_quality(
 ) -> WineQualityPrediction:
     """TODO: preprocesa, invoca el estimador y valida la respuesta."""
 
-    raise NotImplementedError("Implementa infer_wine_quality().")
+    estimator = bundle.estimator
+    manifest = bundle.manifest
+
+    feature_vector = [request.model_dump()[name] for name in FEATURE_NAMES]
+    labels = estimator.predict([feature_vector])
+
+    if labels[0] not in manifest.output_labels:
+        raise ValueError(f"{labels[0]} no es válido como etiqueta de salida")
+
+    probabilities = estimator.predict_proba([feature_vector])
+
+    predicted_label = labels[0]
+    class_labels = list(estimator.classes_)
+    predicted_index = class_labels.index(predicted_label)
+    confidence = float(probabilities[0][predicted_index])
+
+    return WineQualityPrediction(
+        quality_band=labels[0],
+        confidence=confidence,
+        preprocessing_version=manifest.preprocessing_version,
+        model_version=manifest.model_version,
+    )
