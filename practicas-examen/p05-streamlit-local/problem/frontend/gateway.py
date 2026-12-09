@@ -58,12 +58,10 @@ def traducir_errores(error: ValidationError) -> list[str]:
     errores = []
     for detalle in error.errors():
         if detalle["loc"] == ():
-            errores.append(
-                "Reserva: Una habitacion admite como maximo 6 huespedes (adultos + ninos = 8)"
-            )
+            errores.append(f"Reserva: {detalle['msg'].removeprefix('Value error, ')}")
             continue
 
-        etiqueta_error = detalle["loc"]
+        etiqueta_error = detalle["loc"][0]
         etiqueta = ETIQUETAS[etiqueta_error]
         # removeprefix lo deja igual si no encuentra ese prefijo
         mensaje = detalle["msg"].removeprefix("Value error, ")
@@ -87,6 +85,9 @@ def consultar_modelo(valores: dict) -> Respuesta:
         reserva = ReservaEntrada(**valores)
         prediccion_salida = predecir(reserva)
         return Respuesta(ok=True, prediccion=prediccion_salida, errores=[])
-    except (FileNotFoundError, ArtefactoIncompatible, ValidationError) as error:
-        print(MENSAJE_MODELO_NO_DISPONIBLE)
+    except ValidationError as error:
         return Respuesta(ok=False, prediccion=None, errores=traducir_errores(error))
+    except (FileNotFoundError, ArtefactoIncompatible):
+        return Respuesta(
+            ok=False, prediccion=None, errores=[MENSAJE_MODELO_NO_DISPONIBLE]
+        )
