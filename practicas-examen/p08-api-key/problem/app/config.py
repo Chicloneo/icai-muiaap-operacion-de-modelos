@@ -3,6 +3,7 @@
 Los secretos NUNCA se escriben en el codigo. En local se ponen en .env (que no
 se sube al repositorio); en produccion, en variables de entorno del servidor.
 """
+
 import os
 
 from dotenv import load_dotenv
@@ -20,4 +21,9 @@ def obtener_api_key() -> str | None:
     #   cambiarla con monkeypatch.setenv.
     #   Comprobacion: tests/test_seguridad.py::test_la_clave_* y test_sin_clave_* y test_clave_vacia_*
 
-    return os.getenv("API_KEY")
+    key = os.getenv("API_KEY")
+
+    if not key:
+        # caso en el que sea la cadena vacía
+        return None
+    return key
