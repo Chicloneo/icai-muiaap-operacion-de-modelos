@@ -5,5 +5,9 @@ from app.services.modelo import predecir
 
 router = APIRouter()
 
-
 # TODO: POST /predict (entrada PrestamoEntrada, salida PrediccionSalida)
+
+@router.post("/predict")
+def predict(prestamo: PrestamoEntrada) -> PrediccionSalida:
+
+    return predecir(prestamo)
