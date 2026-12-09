@@ -91,16 +91,21 @@ Comprueba con `git status` que `.env` **no** aparece y `.env.example` **sí**.
 ## Preguntas de repaso (para el examen)
 
 1. ¿Por qué `401` y no `403`? ¿Cuándo usarías `403`?
+Depende de si la clave es inválida o no tiene acceso permitido
 2. ¿Por qué se sube `.env.example` al repositorio y `.env` no? ¿Qué debe
    contener cada uno?
+   `.env.example` es un esquema para que el usuario final sepa cómo configurar la clave
 3. `load_dotenv()` no pisa las variables que ya existen en el entorno. ¿Por
    qué es lo que quieres en un servidor?
 4. ¿Por qué `obtener_api_key()` lee la variable en cada llamada y no una sola
    vez al importar el módulo?
+   Necesitamos controlar que sea la misma persona, y su número de llamadas
 5. ¿Qué diferencia hay entre poner `Depends(verificar_api_key)` en el
    `APIRouter` y ponerlo como parámetro de cada ruta?
+   Depende si lo queremos para un endpoint concreto o todos los de ese router
 6. Una API key en una cabecera, ¿es segura sobre `http://`? ¿Qué falta para
    que lo sea?
+   Falta https. En cualquier caso, no es recomendable que vaya en la url, para que no puedan leerlo terceros
 
 ## Entrega
 
