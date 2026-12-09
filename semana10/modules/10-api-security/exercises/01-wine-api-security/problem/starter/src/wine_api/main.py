@@ -20,7 +20,10 @@ from wine_api.settings import Settings
 # Después regenera el contrato (S10.6c):
 #   uv run python -m wine_api.export_openapi && git diff contracts/openapi.json
 # Comprobación: tests/test_s10_6_openapi.py
-API_VERSION = "1.1.0"
+
+# Hemos pasado de 1.1.0 a 2.0.0, porque todos los que la utilizaban,
+# ya no pueden hacerlo sin X-API-Key
+API_VERSION = "2.0.0"
 
 API_DESCRIPTION = """
 Servicio de inferencia del proyecto **Wine Quality** de Operación de Modelos.
@@ -28,12 +31,18 @@ Servicio de inferencia del proyecto **Wine Quality** de Operación de Modelos.
 - Todas las respuestas incluyen `request_id` y la cabecera `X-Request-Id`.
 - Todos los errores comparten el sobre `ErrorResponse`; programa contra
   `error.code`, no contra `error.message`.
+- Las rutas protegidas requieren una API key en `X-API-Key`; `/health` es pública.
+- El scope `predict` permite solicitar predicciones y `admin` consultar el uso.
+  Una API key válida sin el scope requerido recibe `403 Forbidden`.
+- Si se supera el límite por cliente, responde `429` e incluye `Retry-After`
+  con los segundos que hay que esperar antes de reintentar.
 - La predicción es determinista y docente: no es una garantía de calidad.
 """
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Disponibilidad del servicio y del modelo."},
     {"name": "predictions", "description": "Inferencia de calidad de vino tinto."},
+    {"name": "admin", "description": "Operaciones de administración de la API"},
 ]
 
 
@@ -62,6 +71,9 @@ def create_app(
         description=API_DESCRIPTION,
         openapi_tags=OPENAPI_TAGS,
         lifespan=lifespan,
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
     app.state.settings = settings
     app.state.rate_limiter = rate_limiter or FixedWindowRateLimiter()
@@ -75,6 +87,16 @@ def create_app(
     # no debe pasar por la autenticación? Pista: el último middleware que se
     # añade es el más externo.
     # Comprobación: uv run pytest -q tests/test_s10_5_cors.py
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=("GET", "POST"),
+        allow_headers=("Content-Type", "X-API-Key"),
+        allow_credentials=False,
+        expose_headers=("X-Request-Id", "Retry-After", "X-RateLimit-Remaining"),
+    )
+
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(predictions.router)

@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
+from wine_api.rate_limit import enforce_rate_limit
 from wine_api.schemas import (
     VALID_FEATURES_EXAMPLE,
     ErrorResponse,
@@ -11,6 +12,7 @@ from wine_api.schemas import (
     PredictionRequest,
     PredictionResponse,
 )
+from wine_api.security import require_scope
 
 PREDICTION_EXAMPLES = {
     "valid": {
@@ -49,7 +51,23 @@ router = APIRouter(
             "description": "JSON válido que incumple campos, tipos o rangos.",
         },
         503: {"model": ErrorResponse, "description": "El modelo no está cargado."},
+        401: {
+            "model": ErrorResponse,
+            "description": "Error de autenticación (al identificarse).",
+        },
+        403: {"model": ErrorResponse, "description": "Permiso denegado"},
+        429: {
+            "model": ErrorResponse,
+            "description": "Límite de peticiones excedido.",
+            "headers": {
+                "Retry-After": {
+                    "description": "Segundos de espera hasta volver a intentar",
+                    "schema": {"type": "integer"},
+                }
+            },
+        },
     },
+    dependencies=[Depends(require_scope("predict")), Depends(enforce_rate_limit)],
 )
 
 

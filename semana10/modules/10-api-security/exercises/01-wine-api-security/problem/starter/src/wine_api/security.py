@@ -18,6 +18,7 @@ from fastapi import Security
 from fastapi.security import APIKeyHeader  # noqa: F401 - pista para S10.2d
 
 from wine_api.dependencies import RequestIdDep, SettingsDep
+from wine_api.errors import AuthenticationError, PermissionDeniedError
 from wine_api.settings import Scope
 
 logger = logging.getLogger("wine_api.security")
@@ -30,6 +31,10 @@ API_KEY_HEADER = "X-API-Key"
 # error y se rompe el sobre `ErrorResponse`. Añade una `description` para
 # Swagger. Comprobación: /docs muestra el botón «Authorize».
 
+api_key_header = APIKeyHeader(
+    name=API_KEY_HEADER, auto_error=False, description="Cabecera de la API key"
+)
+
 
 @dataclass(frozen=True)
 class AuthenticatedClient:
@@ -41,7 +46,9 @@ class AuthenticatedClient:
 
 
 def authenticate_client(
-    settings: SettingsDep, request_id: RequestIdDep
+    settings: SettingsDep,
+    request_id: RequestIdDep,
+    key: Annotated[str | None, Security(api_key_header)],
 ) -> AuthenticatedClient:
     """Identifica al cliente por su API key o lanza `AuthenticationError`."""
 
@@ -56,7 +63,24 @@ def authenticate_client(
     # - si falta o no coincide, registra el intento con `logger.warning` (con
     #   el `request_id`, NUNCA con la clave) y lanza `AuthenticationError`.
     # Comprobación: uv run pytest -q tests/test_s10_2_authentication.py
-    raise NotImplementedError("TODO S10.2e")
+    api_key = key
+
+    if not api_key:
+        logger.warning(request_id)
+        raise AuthenticationError
+
+    for clave, valor in settings.clients.items():
+        if secrets.compare_digest(
+            valor.key.get_secret_value().encode(), api_key.encode()
+        ):
+            return AuthenticatedClient(
+                name=clave,
+                scopes=frozenset(valor.scopes),
+                rate_limit_per_minute=valor.rate_limit_per_minute,
+            )
+    # Caso de que sí hay clave pero no es correcta
+    logger.warning(request_id)
+    raise AuthenticationError
 
 
 ClientDep = Annotated[AuthenticatedClient, Security(authenticate_client)]
@@ -71,4 +95,9 @@ def require_scope(scope: Scope) -> Callable[..., AuthenticatedClient]:
     # dependencia que luego se usa en `dependencies=[Depends(...)]`.
     # ¿Por qué falta de scope es 403 y no 401?
     # Comprobación: uv run pytest -q tests/test_s10_3_authorization.py
-    raise NotImplementedError("TODO S10.3b")
+    def funcion_interna(client: ClientDep):
+        if scope not in client.scopes:
+            raise PermissionDeniedError
+        return client
+
+    return funcion_interna

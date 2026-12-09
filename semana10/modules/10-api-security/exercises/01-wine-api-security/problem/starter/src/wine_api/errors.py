@@ -36,6 +36,12 @@ class WineApiError(Exception):
     # `ModelUnavailableError()` debe seguir funcionando sin argumentos.
     # Comprobación: tests/test_s10_2_authentication.py (WWW-Authenticate).
 
+    def __init__(self, headers=None):
+        if not headers:
+            self.headers = {}
+        else:
+            self.headers = headers
+
 
 class ModelUnavailableError(WineApiError):
     status_code = 503
@@ -47,11 +53,35 @@ class ModelUnavailableError(WineApiError):
 # cabecera `WWW-Authenticate: ApiKey`). Usa el mismo mensaje cuando falta la
 # clave y cuando es incorrecta: ¿qué ganaría un atacante si fueran distintos?
 #
+class AuthenticationError(WineApiError):
+    status_code = 401
+    code = ErrorCode.UNAUTHORIZED
+    message = "Error en la clave"
+
+    def __init__(self):
+        super().__init__(headers={"WWW-Authenticate": "ApiKey"})
+
+
 # TODO S10.3a: crea `PermissionDeniedError` (403, `ErrorCode.FORBIDDEN`).
+class PermissionDeniedError(WineApiError):
+    status_code = 403
+    code = ErrorCode.FORBIDDEN
+    message = "Permiso denegado"
+
+
 #
 # TODO S10.4a: crea `RateLimitExceededError` (429, `ErrorCode.RATE_LIMITED`).
 # Recibe los segundos de espera y produce `Retry-After` (entero, en segundos)
 # y, si quieres, `X-RateLimit-Limit` y `X-RateLimit-Remaining: 0`.
+class RateLimitExceededError(WineApiError):
+    status_code = 429
+    code = ErrorCode.RATE_LIMITED
+    message = "Se ha superado el número de peticiones por minuto"
+
+    def __init__(self, secs: int):
+        super().__init__(
+            headers={"Retry-After": f"{secs}", "X-RateLimit-Remaining": f"{0}"}
+        )
 
 
 def error_response(
@@ -60,8 +90,12 @@ def error_response(
     code: ErrorCode,
     message: str,
     fields: list[FieldError] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Construye el sobre de error; `fields` desaparece si no aplica."""
+
+    if not headers:
+        headers = {}
 
     request_id = current_request_id(request)
     body = ErrorResponse(
@@ -71,7 +105,7 @@ def error_response(
     return JSONResponse(
         status_code=status_code,
         content=body.model_dump(mode="json", exclude_none=True),
-        headers={REQUEST_ID_HEADER: request_id},
+        headers=headers | {REQUEST_ID_HEADER: request_id},
     )
 
 
@@ -104,7 +138,9 @@ async def handle_validation_error(
 
 
 async def handle_api_error(request: Request, exc: WineApiError) -> JSONResponse:
-    return error_response(request, exc.status_code, exc.code, exc.message)
+    return error_response(
+        request, exc.status_code, exc.code, exc.message, headers=exc.headers
+    )
 
 
 async def handle_http_exception(
