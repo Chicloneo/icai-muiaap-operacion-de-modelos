@@ -4,6 +4,7 @@
 ver con Pydantic, el modelo y sus errores se queda aqui, de modo que en la
 practica 9 bastara con cambiar este fichero para llamar a la API por HTTP.
 """
+
 from dataclasses import dataclass, field
 
 from pydantic import ValidationError
@@ -23,9 +24,7 @@ ETIQUETAS = {
     "cancelaciones_previas": "Cancelaciones previas",
     "peticiones_especiales": "Peticiones especiales",
 }
-MENSAJE_MODELO_NO_DISPONIBLE = (
-    "El modelo no está disponible en este momento. Inténtalo más tarde o avisa al equipo técnico."
-)
+MENSAJE_MODELO_NO_DISPONIBLE = "El modelo no está disponible en este momento. Inténtalo más tarde o avisa al equipo técnico."
 
 
 @dataclass
@@ -47,7 +46,30 @@ def traducir_errores(error: ValidationError) -> list[str]:
     #   - Pydantic antepone "Value error, " a los ValueError de tus
     #     validadores: quitalo (investiga str.removeprefix).
     #   Comprobacion: tests/test_gateway.py::test_traducir_*
-    raise NotImplementedError("TODO 1: traducir_errores")
+
+    """
+    Un ValidationError de pydantic tiene esta forma:
+        [{'type': 'float_parsing',
+        'loc': ('precio',),
+        'msg': 'Input should be a valid number, unable to parse string as a number',
+        'input': 'gratis',
+        'url': 'https://errors.pydantic.dev/2.14/v/float_parsing'}]
+    """
+    errores = []
+    for detalle in error.errors():
+        if detalle["loc"] == ():
+            errores.append(
+                "Reserva: Una habitacion admite como maximo 6 huespedes (adultos + ninos = 8)"
+            )
+            continue
+
+        etiqueta_error = detalle["loc"]
+        etiqueta = ETIQUETAS[etiqueta_error]
+        # removeprefix lo deja igual si no encuentra ese prefijo
+        mensaje = detalle["msg"].removeprefix("Value error, ")
+        errores.append(f"{etiqueta}: {mensaje}")
+
+    return errores
 
 
 def consultar_modelo(valores: dict) -> Respuesta:
@@ -61,4 +83,10 @@ def consultar_modelo(valores: dict) -> Respuesta:
     #      usuario el texto de la excepcion: puede contener rutas internas;
     #   3) si todo va bien, Respuesta(ok=True, prediccion=...).
     #   Comprobacion: tests/test_gateway.py::test_consulta_* y test_modelo_no_disponible_*
-    raise NotImplementedError("TODO 2: consultar_modelo")
+    try:
+        reserva = ReservaEntrada(**valores)
+        prediccion_salida = predecir(reserva)
+        return Respuesta(ok=True, prediccion=prediccion_salida, errores=[])
+    except (FileNotFoundError, ArtefactoIncompatible, ValidationError) as error:
+        print(MENSAJE_MODELO_NO_DISPONIBLE)
+        return Respuesta(ok=False, prediccion=None, errores=traducir_errores(error))
