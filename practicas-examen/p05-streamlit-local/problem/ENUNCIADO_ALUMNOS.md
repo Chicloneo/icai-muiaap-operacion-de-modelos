@@ -93,15 +93,19 @@ comprueba lo que ves:
 ## Preguntas de repaso (para el examen)
 
 1. ¿Por qué `app.py` no importa nada de `reservas` y solo habla con `gateway`?
-   ¿Qué fichero cambiarás cuando el modelo esté detrás de una API?
+   Porque eso es el backend.
+   ¿Qué fichero cambiarás cuando el modelo esté detrás de una API? predict
 2. ¿Por qué no se muestra al usuario el texto de la excepción cuando falta el
-   modelo? ¿Dónde lo registrarías para poder investigar el fallo?
+   modelo? ¿Dónde lo registrarías para poder investigar el fallo? No queremos que el usuario lea rutas internas. Lo guardaría en un log para mí.
 3. ¿Qué ganas y qué pierdes si repites en los widgets los mismos límites que
-   en `ReservaEntrada`?
+   en `ReservaEntrada`? 
+   Sería una doble validación. Ya lo hace pydantic, así que no tendría sentido. No obstante, si ponemos en el frontend un rango mayor, damos a entender que sí se puede.
 4. Streamlit vuelve a ejecutar `app.py` entero en cada interacción. ¿Por qué no
    se recarga el modelo cada vez? ¿Qué haría `st.cache_resource` en su lugar?
+   Lo guarda en memoria cache
 5. ¿Para qué sirve `st.form`? ¿Qué pasaría sin él cada vez que cambias un
    número?
+   Es para introducir valores y guardarlos dentro de una misma "variable"
 
 ## Entrega
 
