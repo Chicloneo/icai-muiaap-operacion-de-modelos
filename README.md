@@ -15,7 +15,7 @@ Repository of projects for the **Machine Learning Operations** course.
 | [`semana1/`](semana1/) – [`semana13/`](semana13/) | Weekly course materials: notebooks, source code, demos, and tests. |
 | [`practicas-examen/`](practicas-examen/) | 10 short labs (`p01`–`p10`) to review the full workflow ahead of the exam. |
 | [`assignments/`](assignments/) | PDF handouts for the weekly assignments (`semana01`–`semana09`). |
-| [`tools/`](tools/) | Helper scripts (PDF generation and local training). |
+| [`tools/`](tools/) | Auxiliary scripts (PDF generation and local training). |
 | [`assets/`](assets/) | Repository images and visual assets. |
 
 ---
