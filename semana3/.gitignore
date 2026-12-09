@@ -1,4 +1,5 @@
-.DS_Store
+**/.DS_Store
+**.DS_Store
 .venv/
 .tmp/
 __pycache__/
@@ -7,4 +8,5 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .env
-models/
+*.joblib
+.DS_Store
