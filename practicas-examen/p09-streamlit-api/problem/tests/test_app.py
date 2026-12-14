@@ -4,6 +4,7 @@ AppTest ejecuta frontend/app.py sin navegador. En lugar de arrancar uvicorn,
 se sustituye gateway.crear_cliente por el TestClient de FastAPI, de modo que
 la app habla con la API real en el mismo proceso.
 """
+
 import pytest
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
@@ -19,7 +20,9 @@ APP = str(RAIZ / "frontend" / "app.py")
 
 @pytest.fixture
 def pagina(artefacto_en_disco, monkeypatch):
-    monkeypatch.setattr(gateway, "crear_cliente", lambda: TestClient(api, headers=CABECERAS))
+    monkeypatch.setattr(
+        gateway, "crear_cliente", lambda: TestClient(api, headers=CABECERAS)
+    )
     prueba = AppTest.from_file(APP, default_timeout=30)
     prueba.run()
     assert not prueba.exception

@@ -1,4 +1,5 @@
 """Tests de src/reservas/inference.py (NO MODIFICAR)."""
+
 import pytest
 
 from conftest import ModeloFalso
@@ -32,7 +33,14 @@ def artefacto_falso(probabilidad):
 
 @pytest.mark.parametrize(
     "probabilidad, riesgo",
-    [(0.0, "bajo"), (0.29, "bajo"), (0.3, "medio"), (0.59, "medio"), (0.6, "alto"), (1.0, "alto")],
+    [
+        (0.0, "bajo"),
+        (0.29, "bajo"),
+        (0.3, "medio"),
+        (0.59, "medio"),
+        (0.6, "alto"),
+        (1.0, "alto"),
+    ],
 )
 def test_clasificar_riesgo(probabilidad, riesgo):
     assert inference.clasificar_riesgo(probabilidad) == riesgo

@@ -1,4 +1,5 @@
 """Carga del artefacto del modelo, una sola vez (HECHO)."""
+
 from functools import lru_cache
 from pathlib import Path
 

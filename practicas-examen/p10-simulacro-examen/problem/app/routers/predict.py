@@ -1,4 +1,5 @@
 """POST /predict: riesgo de retraso de un envio (C3)."""
+
 from fastapi import APIRouter, Depends
 
 from app.dependencies import ModeloDep
@@ -7,9 +8,21 @@ from envios.inference import predecir
 from envios.schemas import EnvioEntrada, PrediccionSalida
 
 # TODO C3a: todas las rutas de este router exigen la API key.
-router = APIRouter(tags=["prediccion"])
+router = APIRouter(tags=["prediccion"], dependencies=[Depends(verificar_api_key)])
 
 
 # TODO C3b: POST /predict
 #   - cuerpo EnvioEntrada, respuesta PrediccionSalida, modelo con ModeloDep;
 #   - documenta en `responses` los codigos 401 y 503.
+@router.post(
+    "/predict",
+    responses={
+        200: {"description": "ok"},
+        401: {"description": "api_key invalida"},
+        503: {"description": "error inesperado"},
+    },
+    response_model=PrediccionSalida,
+    summary="Este endpoint hace una predicción",
+)
+def endpoint_predecir(entrada: EnvioEntrada, modelo: ModeloDep):
+    return predecir(entrada=entrada, modelo=modelo)

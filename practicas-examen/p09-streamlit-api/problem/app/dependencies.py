@@ -4,6 +4,7 @@ Las rutas no cargan el modelo: lo piden con `ArtefactoDep` y FastAPI llama a
 `obtener_artefacto()`. En los tests se sustituye con
 `app.dependency_overrides[obtener_artefacto] = ...` para usar un modelo falso.
 """
+
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status

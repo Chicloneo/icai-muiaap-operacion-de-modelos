@@ -3,6 +3,7 @@
 Arranque, desde la raiz del proyecto:  uv run uvicorn app.main:app --reload
 Documentacion interactiva:            http://localhost:8000/docs
 """
+
 from fastapi import FastAPI
 
 from app.routers import health, predict

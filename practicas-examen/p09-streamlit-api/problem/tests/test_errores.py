@@ -1,4 +1,5 @@
 """Tests del error 503 cuando el modelo no esta disponible (NO MODIFICAR)."""
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -22,7 +23,9 @@ def manifiesto_corrupto():
 def modelo_roto(request, monkeypatch):
     """Simula que cargar_modelo() falla de tres formas distintas."""
     errores = {
-        "sin_fichero": FileNotFoundError("C:/ruta/secreta/models/cancelacion/manifest.json"),
+        "sin_fichero": FileNotFoundError(
+            "C:/ruta/secreta/models/cancelacion/manifest.json"
+        ),
         "incompatible": ArtefactoIncompatible("variables distintas en C:/ruta/secreta"),
         "manifiesto_corrupto": manifiesto_corrupto(),
     }
@@ -56,5 +59,7 @@ def test_otros_errores_no_se_ocultan_como_503(monkeypatch, caso_ok):
         raise TypeError("bug en el codigo")
 
     monkeypatch.setattr(dependencias, "cargar_modelo", bug)
-    cliente_sin_excepciones = TestClient(app, headers=CABECERAS, raise_server_exceptions=False)
+    cliente_sin_excepciones = TestClient(
+        app, headers=CABECERAS, raise_server_exceptions=False
+    )
     assert cliente_sin_excepciones.post("/predict", json=caso_ok).status_code == 500

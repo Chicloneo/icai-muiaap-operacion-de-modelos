@@ -3,6 +3,7 @@
 La mayoria usan el TestClient de FastAPI como cliente HTTP: es un httpx.Client
 que habla con la API en el mismo proceso, sin arrancar uvicorn.
 """
+
 import tomllib
 
 import httpx
@@ -68,14 +69,24 @@ def test_crear_cliente_usa_la_configuracion(monkeypatch):
 
 
 def test_traducir_error_de_un_campo():
-    detalle = [{"loc": ["body", "adultos"], "msg": "Input should be greater than or equal to 1"}]
+    detalle = [
+        {
+            "loc": ["body", "adultos"],
+            "msg": "Input should be greater than or equal to 1",
+        }
+    ]
     assert gateway.traducir_errores_api(detalle) == [
         "Adultos: Input should be greater than or equal to 1"
     ]
 
 
 def test_traducir_error_entre_campos():
-    detalle = [{"loc": ["body"], "msg": "Value error, Una habitacion admite como maximo 6 huespedes"}]
+    detalle = [
+        {
+            "loc": ["body"],
+            "msg": "Value error, Una habitacion admite como maximo 6 huespedes",
+        }
+    ]
     assert gateway.traducir_errores_api(detalle) == [
         "Reserva: Una habitacion admite como maximo 6 huespedes"
     ]
@@ -135,7 +146,11 @@ def test_api_caida_o_lenta(caso_ok, fallo):
 
 @pytest.mark.parametrize(
     "estado, cuerpo",
-    [(500, {"detail": "Internal Server Error"}), (200, {"inesperado": True}), (404, {})],
+    [
+        (500, {"detail": "Internal Server Error"}),
+        (200, {"inesperado": True}),
+        (404, {}),
+    ],
 )
 def test_respuesta_inesperada(caso_ok, estado, cuerpo):
     respuesta = gateway.consultar_modelo(
@@ -151,7 +166,12 @@ def test_envia_post_a_predict_con_el_json(caso_ok):
     def manejador(peticion):
         recibidas.append(peticion)
         return httpx.Response(
-            200, json={"probabilidad_cancelacion": 0.1, "riesgo": "bajo", "version_modelo": "x"}
+            200,
+            json={
+                "probabilidad_cancelacion": 0.1,
+                "riesgo": "bajo",
+                "version_modelo": "x",
+            },
         )
 
     gateway.consultar_modelo(caso_ok, cliente_simulado(manejador))
@@ -166,7 +186,12 @@ def test_sin_cliente_usa_crear_cliente_y_lo_cierra(caso_ok, monkeypatch):
     def crear():
         cliente = cliente_simulado(
             lambda peticion: httpx.Response(
-                200, json={"probabilidad_cancelacion": 0.1, "riesgo": "bajo", "version_modelo": "x"}
+                200,
+                json={
+                    "probabilidad_cancelacion": 0.1,
+                    "riesgo": "bajo",
+                    "version_modelo": "x",
+                },
             )
         )
         creados.append(cliente)

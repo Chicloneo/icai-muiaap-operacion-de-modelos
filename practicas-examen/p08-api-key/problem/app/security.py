@@ -1,4 +1,5 @@
 """Autenticacion con API key en la cabecera X-API-Key (TU)."""
+
 import secrets
 from typing import Annotated
 
@@ -25,10 +26,21 @@ def verificar_api_key(x_api_key: Annotated[str | None, Header()] = None) -> None
     #   Comprobacion: tests/test_seguridad.py (bloque TODO 2 y 3)
     api_key = obtener_api_key()
 
-    apis_coinciden = False
-    if api_key.encode() == x_api_key.encode():
-        apis_coinciden = True
+    # primero hay que comprobar que existan, porque si no, no podemos hacer .encode()
+    if not api_key or not x_api_key:
+        raise HTTPException(
+            status_code=401,
+            detail=MENSAJE_NO_AUTORIZADO,
+            headers=None,
+        )
 
-    if not api_key or not x_api_key or not apis_coinciden:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail=MENSAJE_NO_AUTORIZADO)
+    keys_coinciden = False
+    if secrets.compare_digest(api_key.encode(), x_api_key.encode()):
+        keys_coinciden = True
+
+    if not keys_coinciden:
+        raise HTTPException(
+            status_code=401,
+            detail=MENSAJE_NO_AUTORIZADO,
+            headers=None,
+        )

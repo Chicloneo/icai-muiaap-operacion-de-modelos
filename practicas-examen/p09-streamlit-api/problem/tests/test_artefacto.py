@@ -1,4 +1,5 @@
 """Tests de src/reservas/model/artefacto.py (NO MODIFICAR)."""
+
 import json
 from datetime import datetime
 
@@ -108,7 +109,9 @@ def test_ida_y_vuelta_da_las_mismas_predicciones(tmp_path, modelo_y_metricas):
     from reservas.train import cargar_datos
 
     muestra = cargar_datos().head(5)[VARIABLES]
-    assert (cargado.modelo.predict_proba(muestra) == modelo.predict_proba(muestra)).all()
+    assert (
+        cargado.modelo.predict_proba(muestra) == modelo.predict_proba(muestra)
+    ).all()
 
 
 def test_cargar_sin_modelo(tmp_path, modelo_y_metricas):

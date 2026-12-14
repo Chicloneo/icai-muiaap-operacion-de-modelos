@@ -2,6 +2,7 @@
 
 La carpeta del artefacto se puede cambiar con la variable de entorno MODEL_DIR.
 """
+
 import os
 from pathlib import Path
 

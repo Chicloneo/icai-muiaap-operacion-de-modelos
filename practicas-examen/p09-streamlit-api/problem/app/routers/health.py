@@ -1,4 +1,5 @@
 """GET /health: comprobar que la API esta viva."""
+
 from fastapi import APIRouter
 
 router = APIRouter(tags=["salud"])
